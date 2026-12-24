@@ -564,7 +564,7 @@ index 9c298f0..d285e76 100644
    VLockedDatasets := TFPList.Create;
  
 diff --git a/src/tadrawercanvas.pas b/src/tadrawercanvas.pas
-index 8e3850e..171731a 100644
+index 8e3850e..b0c45dc 100644
 --- a/src/tadrawercanvas.pas
 +++ b/src/tadrawercanvas.pas
 @@ -10,12 +10,14 @@
@@ -1658,7 +1658,7 @@ index 8e3850e..171731a 100644
  begin
    if AStyle = GetCanvas.Pen.Style then
      exit;
-@@ -529,110 +1058,42 @@ begin
+@@ -529,110 +1058,43 @@ begin
  end;
  
  procedure TCanvasDrawer.SetTransparency(ATransparency: TChartTransparency);
@@ -1691,7 +1691,7 @@ index 8e3850e..171731a 100644
 -  end;
 -
  begin
-   if FTransparency = ATransparency then exit;
+-  if FTransparency = ATransparency then exit;
 -  // For each transparency change, create a buffer bitmap, draw on that,
 -  // then alpha-blend the bitmap to the canvas.
 -  // This is slow, but currently seems the only way.
@@ -1705,7 +1705,9 @@ index 8e3850e..171731a 100644
 -        FBuffer.Canvas.Handle, 0, 0, FCanvas.Width, FCanvas.Height,
 -        0, 0, 0, SRCCOPY);
 -  end;
-+  // For each transparency change, draw on a layer of its own, then put that on the canvas.
++  if (FTransparency = ATransparency) and (ATransparency = 0) then exit;
++  // Each call begins a layer of its own, also with the same transparency, so that one series
++  // is seen through the next.
 +  ReleaseLayer;
    inherited;
 -  if FTransparency > 0 then begin
@@ -1792,7 +1794,7 @@ index 8e3850e..171731a 100644
  end;
  
  
-@@ -651,9 +1112,4 @@ begin
+@@ -651,9 +1113,4 @@ begin
    Result := Round(FCoeff * ADistance);
  end;
  

@@ -1059,8 +1059,9 @@ end;
 
 procedure TCanvasDrawer.SetTransparency(ATransparency: TChartTransparency);
 begin
-  if FTransparency = ATransparency then exit;
-  // For each transparency change, draw on a layer of its own, then put that on the canvas.
+  if (FTransparency = ATransparency) and (ATransparency = 0) then exit;
+  // Each call begins a layer of its own, also with the same transparency, so that one series
+  // is seen through the next.
   ReleaseLayer;
   inherited;
   if (FTransparency > 0) and (FCanvas.Context <> nil) and not FBounds.IsEmpty and

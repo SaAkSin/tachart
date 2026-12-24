@@ -233,6 +233,10 @@ begin
     Drawer.SetTransparency(128);
     Drawer.SetBrushParams(bsSolid, clBlue);
     Drawer.FillRect(10, 10, 30, 30);
+    { The next part with the same transparency lies above it. }
+    Drawer.SetTransparency(128);
+    Drawer.SetBrushParams(bsSolid, clLime);
+    Drawer.FillRect(10, 10, 15, 30);
     Drawer.SetTransparency(0);
     Drawer.SetBrushParams(bsSolid, clBlue);
     Drawer.FillRect(34, 34, 38, 38);
@@ -241,6 +245,9 @@ begin
     Color := ColorToRGB(Bitmap.Canvas.Pixels[20, 20]);
     CheckNear(Color and $FF, 128, 3, 'red below a transparent rectangle');
     CheckNear(Color shr 16 and $FF, 128, 3, 'blue of a transparent rectangle');
+    Color := ColorToRGB(Bitmap.Canvas.Pixels[12, 20]);
+    CheckNear(Color shr 8 and $FF, 128, 3, 'green of a second transparent rectangle');
+    CheckNear(Color shr 16 and $FF, 64, 3, 'blue below it');
     CheckNumber(ColorToRGB(Bitmap.Canvas.Pixels[5, 5]), clRed, 'beside it');
     CheckNumber(ColorToRGB(Bitmap.Canvas.Pixels[36, 36]), clBlue, 'after it');
   finally
