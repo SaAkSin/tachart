@@ -1,0 +1,4571 @@
+diff --git a/src/taanimatedsource.pas b/src/taanimatedsource.pas
+index e19c3ed..a3c74fc 100644
+--- a/src/taanimatedsource.pas
++++ b/src/taanimatedsource.pas
+@@ -11,12 +11,14 @@
+ 
+ unit TAAnimatedSource;
+ 
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
++
+ {$H+}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ interface
+ 
+ uses
+-  Classes, CustomTimer,
++  Classes, Vcl.ExtCtrls,
+   TAChartUtils, TACustomSource;
+ 
+ type
+@@ -41,7 +43,7 @@ type
+     FProjectedSteps: Cardinal;
+     FSkippedFramesCount: Cardinal;
+     FStartTime: Cardinal;
+-    FTimer: TCustomTimer;
++    FTimer: TTimer;
+     procedure Changed(ASender: TObject);
+     procedure OnTimer(ASender: TObject);
+     procedure SetOrigin(AValue: TCustomChartSource);
+@@ -84,7 +86,7 @@ type
+ implementation
+ 
+ uses
+-  LCLIntf, Math, SysUtils;
++  Math, SysUtils;
+ 
+ { TCustomAnimatedChartSource }
+ 
+@@ -109,7 +111,7 @@ begin
+   FXCount := MaxInt;    // Allow source to be used by any series while Origin = nil
+   FYCount := MaxInt;
+   FListener := TListener.Create(@FOrigin, @Changed);
+-  FTimer := TCustomTimer.Create(nil);
++  FTimer := TTimer.Create(nil);
+   FTimer.Enabled := false;
+   FTimer.OnTimer := @OnTimer;
+ end;
+diff --git a/src/taaxissource.pas b/src/taaxissource.pas
+index 75d2860..d83950e 100644
+--- a/src/taaxissource.pas
++++ b/src/taaxissource.pas
+@@ -11,7 +11,7 @@
+ 
+ unit TAAxisSource;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+diff --git a/src/tachartaxis.pas b/src/tachartaxis.pas
+index 4fb0648..25eac77 100644
+--- a/src/tachartaxis.pas
++++ b/src/tachartaxis.pas
+@@ -11,7 +11,7 @@
+ }
+ unit TAChartAxis;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ interface
+ 
+@@ -308,8 +308,7 @@ type
+ 
+ implementation
+ 
+-uses
+-  LResources, Math, LazMethodList, PropEdits,
++uses Math,
+   TAChartStrConsts, TAGeometry, TAMath, TATextElements;
+ 
+ var
+@@ -1784,18 +1783,8 @@ begin
+     Exchange(FMin^, FMax^);
+ end;
+ 
+-procedure SkipObsoleteAxisProperties;
+-const
+-  TRANSFORM_NOTE = 'Obsolete, use Transformations instead';
+-begin
+-  RegisterPropertyToSkip(TChartAxis, 'Offset', TRANSFORM_NOTE, '');
+-  RegisterPropertyToSkip(TChartAxis, 'Scale', TRANSFORM_NOTE, '');
+-  RegisterPropertyToSkip(TChartAxis, 'Transformation', TRANSFORM_NOTE, '');
+-end;
+-
+ initialization
+   VIdentityTransform := TChartAxisTransformations.Create(nil);
+-  SkipObsoleteAxisProperties;
+ 
+ finalization
+   FreeAndNil(VIdentityTransform);
+diff --git a/src/tachartaxisutils.pas b/src/tachartaxisutils.pas
+index 5ae58f1..cf87b4c 100644
+--- a/src/tachartaxisutils.pas
++++ b/src/tachartaxisutils.pas
+@@ -9,12 +9,12 @@
+ }
+ unit TAChartAxisUtils;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ interface
+ 
+ uses
+-  Classes, Graphics, Controls,
++  Classes, Vcl.Graphics, Vcl.Controls,
+   TAChartUtils, TACustomSource, TADrawUtils, TAIntervalSources, TAStyles,
+   TATypes, TATextElements;
+ 
+@@ -47,12 +47,12 @@ type
+     FPositionOnMarks: Boolean;
+     FWordwrap: Boolean;
+ 
+-    function GetFont: TFont;
++    function GetFont: TChartFont;
+     procedure SetAnchor(AValue: TChartTextAnchor);
+     procedure SetAnchorDistance(AValue: Integer);
+     procedure SetCaption(AValue: TCaption);
+     procedure SetFixedSize(AValue: Integer);
+-    procedure SetFont(AValue: TFont);
++    procedure SetFont(AValue: TChartFont);
+     procedure SetPositionOnMarks(AValue: Boolean);
+     procedure SetWordwrap(AValue: Boolean);
+   public
+@@ -305,13 +305,10 @@ type
+     procedure GetClipRange(out AMin, AMax: Integer); override;
+     function GraphToImage(AGraph: Double): Integer; override;
+   end;
+-
+-  procedure Register;
+-
+ implementation
+ 
+ uses
+-  Math, SysUtils, LResources, PropEdits,
++  Math, SysUtils,
+   TAGeometry, TAMath;
+ 
+ { TChartMinorAxisMarks }
+@@ -658,7 +655,7 @@ begin
+   FVisible := false;
+ end;
+ 
+-function TChartAxisTitle.GetFont: TFont;
++function TChartAxisTitle.GetFont: TChartFont;
+ begin
+   Result := LabelFont;
+ end;
+@@ -691,7 +688,7 @@ begin
+   StyleChanged(Self);
+ end;
+ 
+-procedure TChartAxisTitle.SetFont(AValue: TFont);
++procedure TChartAxisTitle.SetFont(AValue: TChartFont);
+ begin
+   LabelFont := AValue;
+ end;
+@@ -940,18 +937,4 @@ begin
+   AIndex += 1;
+ end;
+ 
+-procedure SkipObsoleteProperties;
+-const
+-  FONT_NOTE = 'Obsolete, use ChartTitle.LabelFont instead';
+-begin
+-  RegisterPropertyToSkip(TChartAxisTitle, 'Font', FONT_NOTE, '');
+-end;
+-
+-procedure Register;
+-begin
+-  RegisterPropertyEditor(
+-    TypeInfo(TCaption), TChartAxisTitle, '', TStringMultilinePropertyEditor);
+-  SkipObsoleteProperties;
+-end;
+-
+ end.
+diff --git a/src/tachartextentlink.pas b/src/tachartextentlink.pas
+index c9a5a8b..ce04f21 100644
+--- a/src/tachartextentlink.pas
++++ b/src/tachartextentlink.pas
+@@ -1,6 +1,6 @@
+ unit TAChartExtentLink;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ interface
+ 
+@@ -63,20 +63,12 @@ type
+     property LinkedCharts: TLinkedCharts read FLinkedCharts write FLinkedCharts;
+     property Mode: TChartExtendLinkMode read FMode write FMode default elmXY;
+   end;
+-
+-procedure Register;
+-
+ implementation
+ 
+ uses
+   SysUtils, Math,
+   TAGeometry, TAChartAxis;
+ 
+-procedure Register;
+-begin
+-  RegisterComponents(CHART_COMPONENT_IDE_PAGE, [TChartExtentLink]);
+-end;
+-
+ { TLinkedCharts }
+ 
+ function TLinkedCharts.Add: TLinkedChart;
+diff --git a/src/tachartliveview.pas b/src/tachartliveview.pas
+index d0ecd4e..399619d 100644
+--- a/src/tachartliveview.pas
++++ b/src/tachartliveview.pas
+@@ -21,7 +21,7 @@
+ 
+ unit TAChartLiveView;
+ 
+-{$mode objfpc}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+@@ -68,10 +68,6 @@ type
+     property ExtentY: TChartLiveViewExtentY read FExtentY write SetExtentY default lveAuto;
+     property ViewportSize: double read FViewportSize write SetViewportSize;
+   end;
+-
+-procedure Register;
+-
+-
+ implementation
+ 
+ uses
+@@ -328,10 +324,5 @@ begin
+   FChart.LogicalExtent := lext;
+ end;
+ 
+-procedure Register;
+-begin
+-  RegisterComponents(CHART_COMPONENT_IDE_PAGE, [TChartLiveView]);
+-end;
+-
+ end.
+ 
+diff --git a/src/tachartstrconsts.pas b/src/tachartstrconsts.pas
+index f3c1d77..c47c341 100644
+--- a/src/tachartstrconsts.pas
++++ b/src/tachartstrconsts.pas
+@@ -1,6 +1,6 @@
+ unit TAChartStrConsts;
+ 
+-{$mode objfpc}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+diff --git a/src/tachartutils.pas b/src/tachartutils.pas
+index 78d27b5..1ceab54 100644
+--- a/src/tachartutils.pas
++++ b/src/tachartutils.pas
+@@ -18,12 +18,12 @@
+ 
+ unit TAChartUtils;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+ uses
+-  {$IF FPC_FULLVERSION>30300}
++  {$IF TRUE}
+   System.UITypes,
+   {$ENDIF}
+   Classes, Math, Types, SysUtils;
+@@ -48,7 +48,7 @@ type
+   EListenerError = class(EChartError);
+   EDrawDataError = class(EChartError);
+ 
+-  {$IF FPC_FULLVERSION>30300}
++  {$IF TRUE}
+   TChartColor = TColor;
+   TChartFontStyle = TFontStyle;
+   TChartFontStyles = TFontStyles;
+@@ -396,6 +396,7 @@ procedure Unused(const A1, A2, A3);
+ procedure UpdateMinMax(AValue: Double; var AMin, AMax: Double); overload;
+ procedure UpdateMinMax(AValue: Integer; var AMin, AMax: Integer); overload;
+ 
++function SameMethod(const AMethod1, AMethod2: TMethod): Boolean;
+ function WeightedAverage(AX1, AX2, ACoeff: Double): Double; inline;
+ 
+ var
+@@ -406,7 +407,7 @@ var
+ implementation
+ 
+ uses
+-  StrUtils, TypInfo, LazMethodList, TAChartStrConsts;
++  StrUtils, TypInfo, TAChartStrConsts;
+ 
+ function BoundsSize(ALeft, ATop: Integer; ASize: TSize): TRect; inline;
+ begin
+@@ -676,6 +677,11 @@ begin
+     AMax := AValue;
+ end;
+ 
++function SameMethod(const AMethod1, AMethod2: TMethod): Boolean;
++begin
++  Result := (AMethod1.Code = AMethod2.Code) and (AMethod1.Data = AMethod2.Data);
++end;
++
+ function WeightedAverage(AX1, AX2, ACoeff: Double): Double;
+ begin
+   Result := AX1 * (1 - ACoeff) + AX2 * ACoeff;
+diff --git a/src/tacolormap.pas b/src/tacolormap.pas
+index 0af8867..be46b09 100644
+--- a/src/tacolormap.pas
++++ b/src/tacolormap.pas
+@@ -1,11 +1,11 @@
+ unit TAColorMap;
+ 
+-{$mode objfpc}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+ uses
+-  Classes, SysUtils, Graphics,
++  Classes, SysUtils, Vcl.Graphics,
+   TAChartUtils, TACustomSource, TASources, TACustomSeries;
+ 
+ type
+@@ -69,7 +69,7 @@ type
+ implementation
+ 
+ uses
+-  GraphUtil, Math,
++  Math, TADrawUtils,
+   TAChartStrConsts, TAMath;
+ 
+ constructor TColorMap.Create(AOwner: TCustomChartSeries;
+@@ -154,7 +154,7 @@ begin
+           begin
+             i := 0;
+             while i <= 255 do begin
+-              Add(i, 0, '', RgbToColor(i, i, i));
++              Add(i, 0, '', RGB(i, i, i));
+               inc(i, 32);
+             end;
+             Add(255, 0, '', clWhite);
+diff --git a/src/tacustomfuncseries.pas b/src/tacustomfuncseries.pas
+index 8bdd57a..023d8ae 100644
+--- a/src/tacustomfuncseries.pas
++++ b/src/tacustomfuncseries.pas
+@@ -12,7 +12,7 @@
+ }
+ unit TACustomFuncSeries;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+@@ -113,7 +113,7 @@ type
+ implementation
+ 
+ uses
+-  Math, SysUtils, FPCanvas,
++  Math, SysUtils, Vcl.Graphics,
+   TAGeometry, TAMath;
+ 
+ function DoublePointRotated(AX, AY: Double): TDoublePoint;
+@@ -195,7 +195,7 @@ end;
+ 
+ procedure TCustomDrawFuncHelper.DrawFunction(ADrawer: IChartDrawer);
+ var
+-  savedPenStyle: TFPPenStyle;
++  savedPenStyle: TPenStyle;
+ begin
+   FDrawer := ADrawer;
+ 
+diff --git a/src/tacustomseries.pas b/src/tacustomseries.pas
+index 3eaa59e..be66b47 100644
+--- a/src/tacustomseries.pas
++++ b/src/tacustomseries.pas
+@@ -11,12 +11,12 @@
+ }
+ unit TACustomSeries;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ interface
+ 
+ uses
+-  Classes, GraphType, Graphics, IntfGraphics, SysUtils,
++  Classes, Vcl.Graphics, SysUtils,
+   TAChartAxis, TAChartUtils, TACustomSource, TADrawUtils, TAGraph, TALegend,
+   TASources, TAStyles, TATextElements, TATypes;
+ 
+@@ -364,25 +364,12 @@ type
+     property ExtentPointIndexLast: Integer read FUpBound;
+   end;
+ 
+-  function CreateLazIntfImage(
+-    out ARawImage: TRawImage; const ASize: TPoint): TLazIntfImage;
+-
+ implementation
+ 
+ uses
+-  Math, PropEdits, StrUtils, LResources, LazMethodList, Types, GraphUtil,
++  Math, StrUtils, Types,
+   TAChartStrConsts, TAGeometry, TAMath;
+ 
+-function CreateLazIntfImage(
+-  out ARawImage: TRawImage; const ASize: TPoint): TLazIntfImage;
+-begin
+-  ARawImage.Init;
+-  ARawImage.Description.Init_BPP32_B8G8R8A8_BIO_TTB(ASize.X, ASize.Y);
+-  ARawImage.CreateData(true);
+-  Result := TLazIntfImage.Create(0, 0);
+-  Result.SetRawImage(ARawImage);
+-end;
+-
+ { TCustomChartSeries }
+ 
+ procedure TCustomChartSeries.AfterAdd;
+@@ -1352,7 +1339,7 @@ var
+   pt: TPoint;
+   i, si: Integer;
+   style: TChartStyle;
+-  lfont: TFont;
++  lfont: TChartFont;
+   curr, prev: Double;
+   ext: TDoubleRect;
+   yIsNaN: Boolean;
+@@ -1364,7 +1351,7 @@ begin
+   Result := false;
+   if not Marks.IsMarkLabelsVisible then exit;
+ 
+-  lfont := TFont.Create;
++  lfont := TChartFont.Create;
+   try
+     lfont.Assign(Marks.LabelFont);
+     ext := Extent;
+@@ -1493,14 +1480,14 @@ var
+   g: TDoublePoint;
+   i, si: Integer;
+   style: TChartStyle;
+-  lfont: TFont;
++  lfont: TChartFont;
+   curr, prev: Double;
+   ext: TDoubleRect;
+   yIsNaN: Boolean;
+   centerLvl: Double;
+ begin
+   if not Marks.IsMarkLabelsVisible then exit;
+-  lfont := TFont.Create;
++  lfont := TChartFont.Create;
+   try
+     lfont.Assign(Marks.LabelFont);
+     ParentChart.DisableRedrawing;
+@@ -1915,8 +1902,6 @@ function TBasicPointSeries.IsErrorBarsStored(AIndex: Integer): Boolean;
+ begin
+   with FErrorBars[AIndex] do
+     Result := Visible or (Width <> -1) or (Pen.Color <> clBlack) or
+-      (not Pen.Cosmetic) or (Pen.EndCap <> pecRound) or
+-      (Pen.JoinStyle <> pjsRound) or (Pen.Mode <> pmCopy) or
+       (Pen.Style <> psSolid) or (Pen.Width <> 1);
+ end;
+ 
+@@ -2233,15 +2218,5 @@ begin
+   end;
+ end;
+ 
+-procedure SkipObsoleteProperties;
+-const
+-  LEGEND_NOTE = 'Obsolete, use TCustomChartSeries.ShowInLegend instead';
+-begin
+-  RegisterPropertyToSkip(TCustomChartSeries, 'ShowInLegend', LEGEND_NOTE, '');
+-end;
+-
+-initialization
+-  SkipObsoleteProperties;
+-
+ end.
+ 
+diff --git a/src/tacustomsource.pas b/src/tacustomsource.pas
+index 7efef2a..ca9ad34 100644
+--- a/src/tacustomsource.pas
++++ b/src/tacustomsource.pas
+@@ -11,7 +11,7 @@
+ 
+ unit TACustomSource;
+ 
+-{$mode objfpc}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$modeswitch advancedrecords}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ 
+diff --git a/src/tadatatools.pas b/src/tadatatools.pas
+index f51c7e0..5c2a7d5 100644
+--- a/src/tadatatools.pas
++++ b/src/tadatatools.pas
+@@ -11,7 +11,7 @@
+ 
+ unit TADataTools;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ 
+ interface
+diff --git a/src/tadbsource.pas b/src/tadbsource.pas
+index 9c298f0..d285e76 100644
+--- a/src/tadbsource.pas
++++ b/src/tadbsource.pas
+@@ -10,7 +10,7 @@
+ }
+ unit TADbSource;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ interface
+ 
+@@ -76,13 +76,10 @@ type
+   published
+     property OnGetItem: TDbChartSourceGetItemEvent read FOnGetItem write SetOnGetItem;
+   end;
+-
+-procedure Register;
+-
+ implementation
+ 
+ uses
+-  Math, SysUtils, DateUtils, LazMethodList, TAMath;
++  Math, SysUtils, DateUtils, TAMath;
+ 
+ type
+ 
+@@ -374,12 +371,6 @@ begin
+ end;
+ 
+ 
+-procedure Register;
+-begin
+-  RegisterComponents(CHART_COMPONENT_IDE_PAGE, [TDbChartSource]);
+-end;
+-
+-
+ initialization
+   VLockedDatasets := TFPList.Create;
+ 
+diff --git a/src/tadrawercanvas.pas b/src/tadrawercanvas.pas
+index 8e3850e..171731a 100644
+--- a/src/tadrawercanvas.pas
++++ b/src/tadrawercanvas.pas
+@@ -10,12 +10,14 @@
+ 
+ unit TADrawerCanvas;
+ 
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
++
+ {$H+}
+ 
+ interface
+ 
+ uses
+-  Classes, FPCanvas, FPImage, Graphics, SysUtils, TAChartUtils, TADrawUtils;
++  Classes, Types, FPImage, SysUtils, Vcl.Backend, Vcl.Graphics, TAChartUtils, TADrawUtils;
+ 
+ type
+   IChartTCanvasDrawer = interface
+@@ -24,20 +26,69 @@ type
+     property Canvas: TCanvas read GetCanvas;
+   end;
+ 
++  { Draws the same on two bitmaps, one of which began white and the other black. Where they
++    differ tells how much of each pixel was covered. That gives a transparent picture without
++    asking anything of the bitmaps of the system. }
++  TChartLayer = class(TGraphicsContext)
++  strict private
++    FBitmaps: array [0..1] of TBitmap;
++    FBounds: TRect;
++    FCanvas: TCanvas;
++  public
++    constructor Create(const ABounds: TRect);
++    destructor Destroy; override;
++  public
++    procedure SaveState; override;
++    procedure RestoreState; override;
++    procedure Translate(X, Y: Integer); override;
++    procedure ClipRect(const R: TRect); override;
++    procedure FillRect(const R: TRect; Color: TColor); override;
++    procedure Rectangle(const R: TRect; const Pen: TPenSpec; const Brush: TBrushSpec); override;
++    procedure RoundRect(const R: TRect; RX, RY: Integer; const Pen: TPenSpec;
++      const Brush: TBrushSpec); override;
++    procedure Ellipse(const R: TRect; const Pen: TPenSpec; const Brush: TBrushSpec); override;
++    procedure Poly(const Points: Vcl.Backend.TPointArray; Closed: Boolean;
++      const Pen: TPenSpec; const Brush: TBrushSpec); override;
++    procedure DrawText(const R: TRect; const Text: AnsiString; const Font: TFontSpec;
++      Align: TAlignment; WordWrap: Boolean); override;
++    procedure DrawCells(X, Y, CellWidth: Integer; const Text: AnsiString;
++      const Font: TFontSpec); override;
++    procedure DrawBitmap(Bitmap: TBackendBitmap; const Dest, Source: TRect;
++      Opacity: Byte); override;
++    procedure DrawSteps(const Steps: TPathSteps; const Stroke: TStrokeSpec;
++      const Brush: TBrushSpec); override;
++    procedure DrawTextAt(X, Baseline: Double; const Text: AnsiString;
++      const Font: TFontSpec; Size: Double); override;
++    procedure DrawTextUpAt(Baseline, Y: Double; const Text: AnsiString;
++      const Font: TFontSpec; Size: Double); override;
++  public
++    { Puts what was drawn on another canvas }
++    procedure DrawOn(ACanvas: TCanvas; AOpacity: Byte);
++    property Canvas: TCanvas read FCanvas;
++  end;
++
+   { TCanvasDrawer }
+ 
+   TCanvasDrawer = class(
+     TBasicDrawer, IChartDrawer, IChartTCanvasDrawer)
+   strict private
+-    procedure SetBrush(ABrush: TFPCustomBrush);
+-    procedure SetFont(AFont: TFPCustomFont);
+-    procedure SetPen(APen: TFPCustomPen);
++    FBounds: TRect;
++    FClipping: Boolean;
++    FClipRect: TRect;
++    FLayer: TChartLayer;
++    FOrientation: Integer;
++    procedure DrawHatch(const APoints: array of TDoublePoint);
++    procedure DrawPath(const APoints: array of TDoublePoint);
++    procedure DrawTurnedText(AX, AY: Integer; const AText: String);
++    function EffColor(AColor, ADefault: TChartColor): TChartColor;
++    procedure ReleaseLayer;
++    procedure SetBrush(ABrush: TBrush);
++    procedure SetFont(AFont: TFont);
++    procedure SetPen(APen: TPen);
+   strict protected
+     FCanvas: TCanvas;
+-    FBuffer: TBitmap;
+     FPaintingPattern: Integer;
+     FPatternPainter: TChartLinePatternPainter;
+-//    function GetFontAngle: Double; override;
+     function SimpleTextExtent(const AText: String): TPoint; override;
+     procedure SimpleTextOut(AX, AY: Integer; const AText: String); override;
+   public
+@@ -47,6 +98,8 @@ type
+     procedure ClippingStop;
+     constructor Create(ACanvas: TCanvas);
+     destructor Destroy; override;
++    procedure DrawingBegin(const ABoundingBox: TRect); override;
++    procedure DrawingEnd; override;
+     procedure Ellipse(AX1, AY1, AX2, AY2: Integer);
+     procedure FillRect(AX1, AY1, AX2, AY2: Integer);
+     function GetBrushColor: TChartColor;
+@@ -57,7 +110,7 @@ type
+     function GetFontSize: Integer; override;
+     function GetFontStyle: TChartFontStyles; override;
+     function GetPenColor: TChartColor;
+-    function GetPenStyle: TFPPenStyle;
++    function GetPenStyle: TPenStyle;
+     function GetPenWidth: Integer;
+     procedure Line(AX1, AY1, AX2, AY2: Integer);
+     procedure Line(const AP1, AP2: TPoint);
+@@ -78,11 +131,11 @@ type
+     procedure ResetFont;
+     procedure SetAntialiasingMode(AValue: TChartAntialiasingMode);
+     procedure SetBrushColor(AColor: TChartColor);
+-    procedure SetBrushParams(AStyle: TFPBrushStyle; AColor: TChartColor);
++    procedure SetBrushParams(AStyle: TBrushStyle; AColor: TChartColor);
+     procedure SetEnhancedBrokenLines(AValue: Boolean); override;
+     procedure SetPenColor(AColor: TChartColor);
+-    procedure SetPenParams(AStyle: TFPPenStyle; AColor: TChartColor; AWidth: Integer = 1);
+-    procedure SetPenStyle(AStyle: TFPPenStyle);
++    procedure SetPenParams(AStyle: TPenStyle; AColor: TChartColor; AWidth: Integer = 1);
++    procedure SetPenStyle(AStyle: TPenStyle);
+     procedure SetPenWidth(AWidth: Integer);
+     procedure SetTransparency(ATransparency: TChartTransparency);
+   end;
+@@ -95,22 +148,28 @@ type
+     function Scale(ADistance: Integer): Integer; override;
+   end;
+ 
+-  function CanvasGetFontOrientationFunc(AFont: TFPCustomFont): Integer;
++  function CanvasGetFontOrientationFunc(AFont: TFont): Integer;
+   function ChartColorSysToFPColor(AChartColor: TChartColor): TFPColor;
+ 
+ 
+ implementation
+ 
+ uses
+-  GraphType, LCLIntf, LCLType, IntfGraphics,
+-  TAGeometry;
++  Math, LCLType, LCLIntf, TAGeometry;
+ 
+-function CanvasGetFontOrientationFunc(AFont: TFPCustomFont): Integer;
++const
++  { A layer needs eight bytes a pixel. Larger drawings, as on paper, get paler colors instead. }
++  MAX_LAYER_SIZE = 5000 * 4000;
++  NO_BRUSH: TBrushSpec = (Color: 0; Clear: true);
++  { Turned text is drawn with this many pixels to one of the canvas. }
++  TEXT_ZOOM = 2;
++
++function CanvasGetFontOrientationFunc(AFont: TFont): Integer;
+ begin
+-  if AFont is TFont then
+-    Result := TFont(AFont).Orientation
++  if AFont is TChartFont then
++    Result := TChartFont(AFont).Orientation
+   else
+-    Result := AFont.Orientation; //0;
++    Result := 0;
+ end;
+ 
+ function ChartColorSysToFPColor(AChartColor: TChartColor): TFPColor;
+@@ -118,55 +177,515 @@ begin
+   Result := ChartColorToFPColor(ColorToRGB(AChartColor));
+ end;
+ 
++procedure SortCorners(var AX1, AY1, AX2, AY2: Integer);
++var
++  t: Integer;
++begin
++  if AX1 > AX2 then begin
++    t := AX1; AX1 := AX2; AX2 := t;
++  end;
++  if AY1 > AY2 then begin
++    t := AY1; AY1 := AY2; AY2 := t;
++  end;
++end;
++
++procedure MakeStep(var AStep: TPathStep; const APoint: TDoublePoint; AFirst: Boolean);
++begin
++  AStep := Default(TPathStep);
++  if AFirst then
++    AStep.Kind := psMove
++  else
++    AStep.Kind := psLine;
++  // The middle of the pixel
++  AStep.X := APoint.X + 0.5;
++  AStep.Y := APoint.Y + 0.5;
++end;
++
++procedure MakeClose(var AStep: TPathStep);
++begin
++  AStep := Default(TPathStep);
++  AStep.Kind := psClose;
++end;
++
++{ TChartLayer }
++
++constructor TChartLayer.Create(const ABounds: TRect);
++const
++  BACKGROUND: array [0..1] of TColor = (clWhite, clBlack);
++var
++  i: Integer;
++begin
++  inherited Create;
++  FBounds := ABounds;
++  FCanvas := TCanvas.Create;
++  FCanvas.Context := Self;
++  for i := 0 to 1 do begin
++    FBitmaps[i] := TBitmap.Create;
++    FBitmaps[i].PixelFormat := pf32bit;
++    FBitmaps[i].SetSize(ABounds.Width, ABounds.Height);
++    with FBitmaps[i].Canvas.Context do begin
++      FillRect(Bounds(0, 0, ABounds.Width, ABounds.Height), BACKGROUND[i]);
++      Translate(-ABounds.Left, -ABounds.Top);
++    end;
++  end;
++end;
++
++destructor TChartLayer.Destroy;
++begin
++  FreeAndNil(FBitmaps[0]);
++  FreeAndNil(FBitmaps[1]);
++  FreeAndNil(FCanvas);
++  inherited;
++end;
++
++procedure TChartLayer.SaveState;
++begin
++  FBitmaps[0].Canvas.Context.SaveState;
++  FBitmaps[1].Canvas.Context.SaveState;
++end;
++
++procedure TChartLayer.RestoreState;
++begin
++  FBitmaps[0].Canvas.Context.RestoreState;
++  FBitmaps[1].Canvas.Context.RestoreState;
++end;
++
++procedure TChartLayer.Translate(X, Y: Integer);
++begin
++  FBitmaps[0].Canvas.Context.Translate(X, Y);
++  FBitmaps[1].Canvas.Context.Translate(X, Y);
++end;
++
++procedure TChartLayer.ClipRect(const R: TRect);
++begin
++  FBitmaps[0].Canvas.Context.ClipRect(R);
++  FBitmaps[1].Canvas.Context.ClipRect(R);
++end;
++
++procedure TChartLayer.FillRect(const R: TRect; Color: TColor);
++begin
++  FBitmaps[0].Canvas.Context.FillRect(R, Color);
++  FBitmaps[1].Canvas.Context.FillRect(R, Color);
++end;
++
++procedure TChartLayer.Rectangle(const R: TRect; const Pen: TPenSpec; const Brush: TBrushSpec);
++begin
++  FBitmaps[0].Canvas.Context.Rectangle(R, Pen, Brush);
++  FBitmaps[1].Canvas.Context.Rectangle(R, Pen, Brush);
++end;
++
++procedure TChartLayer.RoundRect(const R: TRect; RX, RY: Integer; const Pen: TPenSpec;
++  const Brush: TBrushSpec);
++begin
++  FBitmaps[0].Canvas.Context.RoundRect(R, RX, RY, Pen, Brush);
++  FBitmaps[1].Canvas.Context.RoundRect(R, RX, RY, Pen, Brush);
++end;
++
++procedure TChartLayer.Ellipse(const R: TRect; const Pen: TPenSpec; const Brush: TBrushSpec);
++begin
++  FBitmaps[0].Canvas.Context.Ellipse(R, Pen, Brush);
++  FBitmaps[1].Canvas.Context.Ellipse(R, Pen, Brush);
++end;
++
++procedure TChartLayer.Poly(const Points: Vcl.Backend.TPointArray; Closed: Boolean;
++  const Pen: TPenSpec; const Brush: TBrushSpec);
++begin
++  FBitmaps[0].Canvas.Context.Poly(Points, Closed, Pen, Brush);
++  FBitmaps[1].Canvas.Context.Poly(Points, Closed, Pen, Brush);
++end;
++
++procedure TChartLayer.DrawText(const R: TRect; const Text: AnsiString; const Font: TFontSpec;
++  Align: TAlignment; WordWrap: Boolean);
++begin
++  FBitmaps[0].Canvas.Context.DrawText(R, Text, Font, Align, WordWrap);
++  FBitmaps[1].Canvas.Context.DrawText(R, Text, Font, Align, WordWrap);
++end;
++
++procedure TChartLayer.DrawCells(X, Y, CellWidth: Integer; const Text: AnsiString;
++  const Font: TFontSpec);
++begin
++  FBitmaps[0].Canvas.Context.DrawCells(X, Y, CellWidth, Text, Font);
++  FBitmaps[1].Canvas.Context.DrawCells(X, Y, CellWidth, Text, Font);
++end;
++
++procedure TChartLayer.DrawBitmap(Bitmap: TBackendBitmap; const Dest, Source: TRect;
++  Opacity: Byte);
++begin
++  FBitmaps[0].Canvas.Context.DrawBitmap(Bitmap, Dest, Source, Opacity);
++  FBitmaps[1].Canvas.Context.DrawBitmap(Bitmap, Dest, Source, Opacity);
++end;
++
++procedure TChartLayer.DrawSteps(const Steps: TPathSteps; const Stroke: TStrokeSpec;
++  const Brush: TBrushSpec);
++begin
++  FBitmaps[0].Canvas.Context.DrawSteps(Steps, Stroke, Brush);
++  FBitmaps[1].Canvas.Context.DrawSteps(Steps, Stroke, Brush);
++end;
++
++procedure TChartLayer.DrawTextAt(X, Baseline: Double; const Text: AnsiString;
++  const Font: TFontSpec; Size: Double);
++begin
++  FBitmaps[0].Canvas.Context.DrawTextAt(X, Baseline, Text, Font, Size);
++  FBitmaps[1].Canvas.Context.DrawTextAt(X, Baseline, Text, Font, Size);
++end;
++
++procedure TChartLayer.DrawTextUpAt(Baseline, Y: Double; const Text: AnsiString;
++  const Font: TFontSpec; Size: Double);
++begin
++  FBitmaps[0].Canvas.Context.DrawTextUpAt(Baseline, Y, Text, Font, Size);
++  FBitmaps[1].Canvas.Context.DrawTextUpAt(Baseline, Y, Text, Font, Size);
++end;
++
++procedure TChartLayer.DrawOn(ACanvas: TCanvas; AOpacity: Byte);
++var
++  alpha, i, x, y: Integer;
++  bmp: TBitmap;
++  p: array [0..1] of PByte;
++  d: PByte;
++begin
++  bmp := TBitmap.Create;
++  try
++    bmp.PixelFormat := pf32bit;
++    bmp.AlphaFormat := afDefined;
++    bmp.SetSize(FBounds.Width, FBounds.Height);
++    for y := 0 to bmp.Height - 1 do begin
++      p[0] := FBitmaps[0].ScanLine[y];
++      p[1] := FBitmaps[1].ScanLine[y];
++      d := bmp.ScanLine[y];
++      for x := 0 to bmp.Width - 1 do begin
++        // On white a pixel is c*a + 255*(1-a), on black c*a. Green stands for all three.
++        alpha := EnsureRange(255 - (p[0][1] - p[1][1]), 0, 255);
++        d[3] := alpha;
++        if alpha = 0 then
++          PCardinal(d)^ := 0
++        else
++          for i := 0 to 2 do
++            d[i] := Min(255, p[1][i] * 255 div alpha);
++        Inc(p[0], 4);
++        Inc(p[1], 4);
++        Inc(d, 4);
++      end;
++    end;
++    ACanvas.Draw(FBounds.Left, FBounds.Top, bmp, AOpacity);
++  finally
++    bmp.Free;
++  end;
++end;
++
+ { TCanvasDrawer }
+ 
+ procedure TCanvasDrawer.AddToFontOrientation(ADelta: Integer);
+ begin
+-  with GetCanvas.Font do
+-    Orientation := Orientation + ADelta;
++  FOrientation += ADelta;
+ end;
+ 
+ procedure TCanvasDrawer.ClippingStart(const AClipRect: TRect);
+ begin
+-  FCanvas.ClipRect := AClipRect;
+-  FBuffer.Canvas.ClipRect := AClipRect;
++  ClippingStop;
++  FClipRect := AClipRect;
+   ClippingStart;
+ end;
+ 
+ procedure TCanvasDrawer.ClippingStart;
+ begin
+-  FCanvas.Clipping := true;
+-  FBuffer.Canvas.Clipping := true;
++  if FClipping or (FCanvas.Context = nil) then exit;
++  FClipping := true;
++  FCanvas.Context.SaveState;
++  FCanvas.Context.ClipRect(FClipRect);
++  if FLayer <> nil then begin
++    FLayer.SaveState;
++    FLayer.ClipRect(FClipRect);
++  end;
+ end;
+ 
+ procedure TCanvasDrawer.ClippingStop;
+ begin
+-  FCanvas.Clipping := false;
+-  FBuffer.Canvas.Clipping := false;
++  if not FClipping then exit;
++  FClipping := false;
++  FCanvas.Context.RestoreState;
++  if FLayer <> nil then
++    FLayer.RestoreState;
+ end;
+ 
+ constructor TCanvasDrawer.Create(ACanvas: TCanvas);
+ begin
+   inherited Create;
+   FCanvas := ACanvas;
+-  FBuffer := TBitmap.Create;
+-  FBuffer.PixelFormat := pf32bit;
+ end;
+ 
+ destructor TCanvasDrawer.Destroy;
+ begin
+-  FreeAndNil(FBuffer);
++  FreeAndNil(FLayer);
++  FreeAndNil(FPatternPainter);
+   inherited;
+ end;
+ 
++{ The lines of a brush with a pattern. The VCL would fill the whole area. }
++procedure TCanvasDrawer.DrawHatch(const APoints: array of TDoublePoint);
++const
++  DISTANCE = 8;
++var
++  pen: TPenSpec;
++
++  // Lines with NX * x + NY * y = k * ADistance, within the polygon
++  procedure DrawLines(NX, NY, ADistance: Integer);
++  var
++    cuts: array of Double = nil;
++    pts: Vcl.Backend.TPointArray = nil;
++    a, b, v, vmin, vmax, t: Double;
++    count, i, j, k: Integer;
++    p, q: TDoublePoint;
++
++    function PointAt(AIndex: Integer): TPoint;
++    begin
++      // Along is the coordinate in the direction of the line.
++      if NY = 0 then
++        Result := Types.Point(Round(v), Round(cuts[AIndex]))
++      else
++        Result := Types.Point(Round(cuts[AIndex]), Round((v - NX * cuts[AIndex]) / NY));
++    end;
++
++  begin
++    vmin := Infinity;
++    vmax := NegInfinity;
++    for i := 0 to High(APoints) do begin
++      a := NX * APoints[i].X + NY * APoints[i].Y;
++      vmin := Min(vmin, a);
++      vmax := Max(vmax, a);
++    end;
++    if vmax - vmin > MAX_COORD div 1000 then exit;
++    SetLength(cuts, Length(APoints));
++    for k := Ceil(vmin / ADistance) to Floor(vmax / ADistance) do begin
++      v := k * ADistance;
++      count := 0;
++      for i := 0 to High(APoints) do begin
++        p := APoints[i];
++        q := APoints[(i + 1) mod Length(APoints)];
++        a := NX * p.X + NY * p.Y;
++        b := NX * q.X + NY * q.Y;
++        if (a < v) = (b < v) then continue;
++        t := (v - a) / (b - a);
++        if NY = 0 then
++          a := p.Y + t * (q.Y - p.Y)
++        else
++          a := p.X + t * (q.X - p.X);
++        j := count;
++        while (j > 0) and (cuts[j - 1] > a) do begin
++          cuts[j] := cuts[j - 1];
++          Dec(j);
++        end;
++        cuts[j] := a;
++        Inc(count);
++      end;
++      i := 0;
++      while i + 1 < count do begin
++        SetLength(pts, 2);
++        pts[0] := PointAt(i);
++        pts[1] := PointAt(i + 1);
++        GetCanvas.Context.Poly(pts, false, pen, NO_BRUSH);
++        Inc(i, 2);
++      end;
++    end;
++  end;
++
++begin
++  if Length(APoints) < 3 then exit;
++  pen := Default(TPenSpec);
++  pen.Color := GetCanvas.Brush.Color;
++  pen.Width := Max(1, Scale(1));
++  case GetCanvas.Brush.Style of
++    bsHorizontal: DrawLines(0, 1, Scale(DISTANCE));
++    bsVertical: DrawLines(1, 0, Scale(DISTANCE));
++    bsFDiagonal: DrawLines(-1, 1, Scale(DISTANCE));
++    bsBDiagonal: DrawLines(1, 1, Scale(DISTANCE));
++    bsCross: begin
++      DrawLines(0, 1, Scale(DISTANCE));
++      DrawLines(1, 0, Scale(DISTANCE));
++    end;
++    bsDiagCross: begin
++      DrawLines(-1, 1, Scale(DISTANCE));
++      DrawLines(1, 1, Scale(DISTANCE));
++    end;
++  end;
++end;
++
++procedure TCanvasDrawer.DrawingBegin(const ABoundingBox: TRect);
++begin
++  FBounds := ABoundingBox;
++end;
++
++procedure TCanvasDrawer.DrawingEnd;
++begin
++  SetTransparency(0);
++  ClippingStop;
++end;
++
++{ A closed outline with the pen and the brush of the canvas. The points are not rounded. }
++procedure TCanvasDrawer.DrawPath(const APoints: array of TDoublePoint);
++var
++  brush: TBrushSpec;
++  i: Integer;
++  pen: TPenSpec;
++  steps: TPathSteps = nil;
++  stroke: TStrokeSpec;
++begin
++  if Length(APoints) < 2 then exit;
++  SetLength(steps, Length(APoints) + 1);
++  for i := 0 to High(APoints) do
++    MakeStep(steps[i], APoints[i], i = 0);
++  MakeClose(steps[High(steps)]);
++
++  brush := GetCanvas.Brush.Spec;
++  if not (GetCanvas.Brush.Style in [bsSolid, bsClear]) then begin
++    DrawHatch(APoints);
++    brush.Clear := true;
++  end;
++  pen := GetCanvas.Pen.Spec;
++  stroke := Default(TStrokeSpec);
++  stroke.Color := pen.Color;
++  if pen.Dash <> pdClear then
++    stroke.Width := pen.Width;
++  case GetCanvas.Pen.Style of
++    psDash: stroke.Dash := [Double(4), Double(3)];
++    psDot: stroke.Dash := [Double(1), Double(2)];
++    psDashDot: stroke.Dash := [Double(4), Double(2), Double(1), Double(2)];
++    psDashDotDot: stroke.Dash := [Double(4), Double(2), Double(1), Double(2), Double(1), Double(2)];
++  else
++    ;
++  end;
++  for i := 0 to High(stroke.Dash) do
++    stroke.Dash[i] := stroke.Dash[i] * Max(1, pen.Width);
++  GetCanvas.Context.DrawSteps(steps, stroke, brush);
++end;
++
++{ Text in any direction. The upper left corner of the text is at AX, AY, and the text is turned
++  around it. }
++procedure TCanvasDrawer.DrawTurnedText(AX, AY: Integer; const AText: String);
++var
++  angle, cosA, sinA, fx, fy, sx, sy: Double;
++  bmp, src: TBitmap;
++  clr: TColor;
++  corner, ext, size: TPoint;
++  cover: array of Byte = nil;
++  d, p: PByte;
++  metrics: TTextMetric;
++  dc: HDC;
++  x, y: Integer;
++
++  function CoverAt(X, Y: Integer): Integer; inline;
++  begin
++    if (X < 0) or (Y < 0) or (X >= ext.X) or (Y >= ext.Y) then
++      Result := 0
++    else
++      Result := cover[Y * ext.X + X];
++  end;
++
++begin
++  if FOrientation mod 3600 = FONT_VERTICAL then begin
++    // The system can do this one itself.
++    dc := GetDC(0);
++    try
++      SelectFont(dc, GetCanvas.Font);
++      GetTextMetrics(dc, metrics);
++    finally
++      ReleaseDC(0, dc);
++    end;
++    GetCanvas.Context.DrawTextUpAt(
++      AX + metrics.tmAscent, AY, AText, GetCanvas.Font.Spec, Abs(GetCanvas.Font.Height));
++    exit;
++  end;
++
++  src := TBitmap.Create;
++  bmp := TBitmap.Create;
++  try
++    // Black on white tells how much of each pixel the text covers.
++    src.PixelFormat := pf32bit;
++    src.Canvas.Font := GetCanvas.Font;
++    src.Canvas.Font.Height := src.Canvas.Font.Height * TEXT_ZOOM;
++    src.Canvas.Font.Color := clBlack;
++    ext := TPoint(src.Canvas.TextExtent(AText));
++    if (ext.X <= 0) or (ext.Y <= 0) then exit;
++    src.SetSize(ext.X, ext.Y);
++    src.Canvas.Context.FillRect(Bounds(0, 0, ext.X, ext.Y), clWhite);
++    src.Canvas.Context.DrawText(
++      Bounds(0, 0, ext.X, ext.Y), AText, src.Canvas.Font.Spec, taLeftJustify, false);
++    SetLength(cover, ext.X * ext.Y);
++    for y := 0 to ext.Y - 1 do begin
++      p := src.ScanLine[y];
++      for x := 0 to ext.X - 1 do begin
++        cover[y * ext.X + x] := 255 - (p[0] + p[1] + p[2]) div 3;
++        Inc(p, 4);
++      end;
++    end;
++
++    angle := OrientToRad(FOrientation);
++    SinCos(angle, sinA, cosA);
++    // The rectangle around the turned text, in pixels of the canvas, seen from AX, AY
++    corner.X := Floor((Min(0, ext.X * cosA) + Min(0, ext.Y * sinA)) / TEXT_ZOOM) - 1;
++    corner.Y := Floor((Min(0, -ext.X * sinA) + Min(0, ext.Y * cosA)) / TEXT_ZOOM) - 1;
++    size.X := Ceil((Abs(ext.X * cosA) + Abs(ext.Y * sinA)) / TEXT_ZOOM) + 3;
++    size.Y := Ceil((Abs(ext.X * sinA) + Abs(ext.Y * cosA)) / TEXT_ZOOM) + 3;
++    bmp.PixelFormat := pf32bit;
++    bmp.AlphaFormat := afDefined;
++    bmp.SetSize(size.X * TEXT_ZOOM, size.Y * TEXT_ZOOM);
++    clr := ColorToRGB(GetCanvas.Font.Color);
++    for y := 0 to bmp.Height - 1 do begin
++      d := bmp.ScanLine[y];
++      for x := 0 to bmp.Width - 1 do begin
++        fx := corner.X * TEXT_ZOOM + x + 0.5;
++        fy := corner.Y * TEXT_ZOOM + y + 0.5;
++        sx := fx * cosA - fy * sinA - 0.5;
++        sy := fx * sinA + fy * cosA - 0.5;
++        d[0] := (clr shr 16) and $FF;
++        d[1] := (clr shr 8) and $FF;
++        d[2] := clr and $FF;
++        if (sx > -1) and (sy > -1) and (sx < ext.X) and (sy < ext.Y) then begin
++          fx := sx - Floor(sx);
++          fy := sy - Floor(sy);
++          d[3] := EnsureRange(Round(
++            (CoverAt(Floor(sx), Floor(sy)) * (1 - fx) +
++             CoverAt(Floor(sx) + 1, Floor(sy)) * fx) * (1 - fy) +
++            (CoverAt(Floor(sx), Floor(sy) + 1) * (1 - fx) +
++             CoverAt(Floor(sx) + 1, Floor(sy) + 1) * fx) * fy), 0, 255);
++        end
++        else
++          d[3] := 0;
++        Inc(d, 4);
++      end;
++    end;
++    GetCanvas.StretchDraw(Bounds(AX + corner.X, AY + corner.Y, size.X, size.Y), bmp);
++  finally
++    bmp.Free;
++    src.Free;
++  end;
++end;
++
++{ The color that is meant by the default color, paler when transparency has to do without a
++  layer }
++function TCanvasDrawer.EffColor(AColor, ADefault: TChartColor): TChartColor;
++begin
++  Result := ColorDef(ColorOrMono(AColor), ADefault);
++  if (FTransparency > 0) and (FLayer = nil) then
++    Result := BlendColor(ColorToRGB(Result), clWhite, (255 - FTransparency) * 100 div 255);
++end;
++
+ procedure TCanvasDrawer.Ellipse(AX1, AY1, AX2, AY2: Integer);
+ begin
+-  GetCanvas.Ellipse(AX1, AY1, AX2, AY2);
++  SortCorners(AX1, AY1, AX2, AY2);
++  if GetCanvas.Brush.Style in [bsSolid, bsClear] then
++    GetCanvas.Ellipse(AX1, AY1, AX2, AY2)
++  else
++    RadialPie(AX1, AY1, AX2, AY2, 0, 360 * 16);
+ end;
+ 
+ procedure TCanvasDrawer.FillRect(AX1, AY1, AX2, AY2: Integer);
+ begin
+-  GetCanvas.FillRect(AX1, AY1, AX2, AY2);
++  SortCorners(AX1, AY1, AX2, AY2);
++  if GetCanvas.Brush.Style = bsSolid then
++    GetCanvas.FillRect(Rect(AX1, AY1, AX2, AY2))
++  else
++    DrawHatch([DoublePoint(AX1, AY1), DoublePoint(AX2, AY1),
++      DoublePoint(AX2, AY2), DoublePoint(AX1, AY2)]);
+ end;
+ 
+ function TCanvasDrawer.GetBrushColor: TChartColor;
+@@ -177,20 +696,20 @@ end;
+ function TCanvasDrawer.GetCanvas: TCanvas;
+ begin
+   // When transparency is off, draw directly on canvas for better speed.
+-  if FTransparency > 0 then
+-    Result := FBuffer.Canvas
++  if FLayer <> nil then
++    Result := FLayer.Canvas
+   else
+     Result := FCanvas;
+ end;
+ 
+ function TCanvasDrawer.GetFontAngle: Double;
+ begin
+-  Result := OrientToRad(GetCanvas.Font.Orientation);
++  Result := OrientToRad(FOrientation);
+ end;
+ 
+ function TCanvasDrawer.GetFontColor: TFPColor;
+ begin
+-  Result := TColorToFPColor(GetCanvas.Font.Color);
++  Result := ChartColorSysToFPColor(GetCanvas.Font.Color);
+ end;
+ 
+ function TCanvasDrawer.GetFontName: String;
+@@ -199,19 +718,13 @@ begin
+ end;
+ 
+ function TCanvasDrawer.GetFontSize: Integer;
+-var
+-  h: Integer;
+ begin
+   Result := GetCanvas.Font.Size;
+-  if Result = 0 then begin
+-    h := GetFontData(GetCanvas.Font.Reference.Handle).Height;
+-    Result := round(abs(h) * 72 / ScreenInfo.PixelsPerInchY);
+-  end;
+ end;
+ 
+ function TCanvasDrawer.GetFontStyle: TChartFontStyles;
+ begin
+-  Result := TChartFontStyles(GetCanvas.Font.Style);
++  Result := GetCanvas.Font.Style;
+ end;
+ 
+ function TCanvasDrawer.GetPenColor: TChartColor;
+@@ -219,7 +732,7 @@ begin
+   Result := GetCanvas.Pen.Color;
+ end;
+ 
+-function TCanvasDrawer.GetPenStyle: TFPPenStyle;
++function TCanvasDrawer.GetPenStyle: TPenStyle;
+ begin
+   Result := GetCanvas.Pen.Style;
+ end;
+@@ -231,8 +744,10 @@ end;
+ 
+ procedure TCanvasDrawer.Line(AX1, AY1, AX2, AY2: Integer);
+ begin
+-  if (FPatternPainter = nil) or (FPaintingPattern > 0) then
+-    GetCanvas.Line(AX1, AY1, AX2, AY2)
++  if (FPatternPainter = nil) or (FPaintingPattern > 0) then begin
++    GetCanvas.MoveTo(AX1, AY1);
++    GetCanvas.LineTo(AX2, AY2);
++  end
+   else
+   begin
+     inc(FPaintingPattern);
+@@ -283,21 +798,41 @@ end;
+ 
+ procedure TCanvasDrawer.Polygon(
+   const APoints: array of TPoint; AStartIndex, ANumPts: Integer);
++var
++  brush: TBrushSpec;
++  dp: array of TDoublePoint = nil;
++  i: Integer;
++  pts: Vcl.Backend.TPointArray = nil;
+ begin
+-  GetCanvas.Polygon(APoints, false, AStartIndex, ANumPts);
++  if ANumPts <= 0 then exit;
++  brush := GetCanvas.Brush.Spec;
++  if not (GetCanvas.Brush.Style in [bsSolid, bsClear]) then begin
++    SetLength(dp, ANumPts);
++    for i := 0 to ANumPts - 1 do
++      dp[i] := DoublePoint(APoints[AStartIndex + i]);
++    DrawHatch(dp);
++    brush.Clear := true;
++  end;
++  SetLength(pts, ANumPts);
++  for i := 0 to ANumPts - 1 do
++    pts[i] := APoints[AStartIndex + i];
++  GetCanvas.Context.Poly(pts, true, GetCanvas.Pen.Spec, brush);
+ end;
+ 
+ procedure TCanvasDrawer.Polyline(
+   const APoints: array of TPoint; AStartIndex, ANumPts: Integer);
++var
++  i: Integer;
++  pts: Vcl.Backend.TPointArray = nil;
+ begin
+   if ANumPts <= 0 then exit;
+-  if (FPatternPainter = nil) or (FPaintingPattern > 0) then
+-  begin
+-    GetCanvas.Polyline(APoints, AStartIndex, ANumPts);
+-    // TCanvas.Polyline does not draw the end point.
+-    with APoints[AStartIndex + ANumPts - 1] do
+-      GetCanvas.Pixels[X, Y] := GetCanvas.Pen.Color;
+-  end else
++  if (FPatternPainter = nil) or (FPaintingPattern > 0) then begin
++    SetLength(pts, ANumPts);
++    for i := 0 to ANumPts - 1 do
++      pts[i] := APoints[AStartIndex + i];
++    GetCanvas.Context.Poly(pts, false, GetCanvas.Pen.Spec, NO_BRUSH);
++  end
++  else
+   begin
+     inc(FPaintingPattern);
+     try
+@@ -312,15 +847,8 @@ end;
+ procedure TCanvasDrawer.PrepareSimplePen(AColor: TChartColor);
+ begin
+   with GetCanvas.Pen do begin
+-    if FXor then
+-      Color := clWhite
+-    else
+-      Color := ColorOrMono(AColor);
++    Color := EffColor(AColor, clWindowText);
+     Style := psSolid;
+-    if FXor then
+-      Mode := pmXor
+-    else
+-      Mode := pmCopy;
+     if (scalePen in FScaleItems) then
+       Width := Scale(1) else
+       Width := 1;
+@@ -331,20 +859,25 @@ procedure TCanvasDrawer.PutImage(AX, AY: Integer; AImage: TFPCustomImage);
+ var
+   x, y: Integer;
+   bmp: TBitmap;
++  c: TFPColor;
++  p: PByte;
+ begin
++  if (AImage.Width <= 0) or (AImage.Height <= 0) then exit;
+   bmp := TBitmap.Create;
+   try
+-    if AImage is TLazIntfImage then
+-      bmp.LoadFromIntfImage(TLazIntfImage(AImage))
+-    else begin
+-      bmp.SetSize(AImage.Width, AImage.Height);
+-      bmp.Transparent := true;
+-      bmp.TransparentMode := tmFixed;
+-      bmp.TransparentColor := bmp.Canvas.Pixels[0, 0];
+-      for y := 0 to AImage.Height - 1 do
+-        for x := 0 to AImage.Width - 1 do
+-          if AImage[x, y].alpha > 0 then
+-            bmp.Canvas.Colors[x, y] := AImage[x, y];
++    bmp.PixelFormat := pf32bit;
++    bmp.AlphaFormat := afDefined;
++    bmp.SetSize(AImage.Width, AImage.Height);
++    for y := 0 to AImage.Height - 1 do begin
++      p := bmp.ScanLine[y];
++      for x := 0 to AImage.Width - 1 do begin
++        c := AImage[x, y];
++        p[0] := c.Blue shr 8;
++        p[1] := c.Green shr 8;
++        p[2] := c.Red shr 8;
++        p[3] := c.Alpha shr 8;
++        Inc(p, 4);
++      end;
+     end;
+     GetCanvas.Draw(AX, AY, bmp);
+   finally
+@@ -354,63 +887,98 @@ end;
+ 
+ procedure TCanvasDrawer.PutPixel(AX, AY: Integer; AColor: TChartColor);
+ begin
+-  GetCanvas.Pixels[AX, AY] := AColor;
++  GetCanvas.Context.FillRect(Bounds(AX, AY, 1, 1), EffColor(AColor, clWindowText));
+ end;
+ 
+ procedure TCanvasDrawer.RadialPie(
+   AX1, AY1, AX2, AY2: Integer;
+   AStartAngle16Deg, AAngleLength16Deg: Integer);
++var
++  a, first, len, rx, ry: Double;
++  c: TDoublePoint;
++  count, i: Integer;
++  pts: array of TDoublePoint = nil;
+ begin
+-  GetCanvas.RadialPie(
+-    AX1, AY1, AX2, AY2, AStartAngle16Deg, AAngleLength16Deg);
++  c := DoublePoint((AX1 + AX2 - 1) / 2, (AY1 + AY2 - 1) / 2);
++  rx := Abs(AX2 - AX1 - 1) / 2;
++  ry := Abs(AY2 - AY1 - 1) / 2;
++  first := DegToRad(AStartAngle16Deg / 16);
++  len := DegToRad(EnsureRange(AAngleLength16Deg / 16, -360, 360));
++  count := Max(2, Ceil(Sqrt(Max(rx, ry)) * Abs(len) * 2));
++  if Abs(AAngleLength16Deg) >= 360 * 16 then
++    SetLength(pts, count)
++  else begin
++    SetLength(pts, count + 2);
++    pts[count + 1] := c;
++  end;
++  for i := 0 to Min(count, High(pts)) do begin
++    a := first + len * i / count;
++    pts[i] := DoublePoint(c.X + rx * Cos(a), c.Y - ry * Sin(a));
++  end;
++  DrawPath(pts);
+ end;
+ 
+ procedure TCanvasDrawer.Rectangle(AX1, AY1, AX2, AY2: Integer);
++var
++  brush: TBrushSpec;
+ begin
+-  GetCanvas.Rectangle(AX1, AY1, AX2, AY2);
++  SortCorners(AX1, AY1, AX2, AY2);
++  brush := GetCanvas.Brush.Spec;
++  if not (GetCanvas.Brush.Style in [bsSolid, bsClear]) then begin
++    DrawHatch([DoublePoint(AX1, AY1), DoublePoint(AX2 - 1, AY1),
++      DoublePoint(AX2 - 1, AY2 - 1), DoublePoint(AX1, AY2 - 1)]);
++    brush.Clear := true;
++  end;
++  GetCanvas.Context.Rectangle(Rect(AX1, AY1, AX2, AY2), GetCanvas.Pen.Spec, brush);
+ end;
+ 
+ procedure TCanvasDrawer.Rectangle(const ARect: TRect);
+ begin
+-  GetCanvas.Rectangle(ARect);
++  Rectangle(ARect.Left, ARect.Top, ARect.Right, ARect.Bottom);
++end;
++
++procedure TCanvasDrawer.ReleaseLayer;
++var
++  layer: TChartLayer;
++begin
++  if FLayer = nil then exit;
++  layer := FLayer;
++  FLayer := nil;
++  try
++    layer.DrawOn(FCanvas, 255 - FTransparency);
++  finally
++    layer.Free;
++  end;
+ end;
+ 
+ procedure TCanvasDrawer.ResetFont;
+ begin
+-  GetCanvas.Font.Orientation := 0;
++  FOrientation := 0;
+ end;
+ 
+ procedure TCanvasDrawer.SetAntialiasingMode(AValue: TChartAntialiasingMode);
+ begin
+-  GetCanvas.AntialiasingMode := TAntialiasingMode(AValue);
++  // The VCL always smooths.
++  Unused(AValue);
+ end;
+ 
+-procedure TCanvasDrawer.SetBrush(ABrush: TFPCustomBrush);
++procedure TCanvasDrawer.SetBrush(ABrush: TBrush);
+ begin
+   with GetCanvas.Brush do begin
+-    if ABrush is TBrush then
+-      Assign(ABrush)
+-    else begin
+-      FPColor := ABrush.FPColor;
+-      Pattern := ABrush.Pattern;
+-      Style := ABrush.Style;
+-    end;
+-    if FXor then
+-      Style := bsClear
+-    else if FMonochromeColor <> clTAColor then
+-      Color := FMonochromeColor;
++    Color := EffColor(ABrush.Color, clWindow);
++    Style := ABrush.Style;
+   end;
+ end;
+ 
+ procedure TCanvasDrawer.SetBrushColor(AColor: TChartColor);
+ begin
+-  GetCanvas.Brush.Color := ColorOrMono(AColor);
++  GetCanvas.Brush.Color := EffColor(AColor, clWindow);
+ end;
+ 
+ procedure TCanvasDrawer.SetBrushParams(
+-  AStyle: TFPBrushStyle; AColor: TChartColor);
++  AStyle: TBrushStyle; AColor: TChartColor);
+ begin
+-  GetCanvas.Brush.Color := ColorOrMono(AColor);
++  GetCanvas.Brush.Color := EffColor(AColor, clWindow);
+   GetCanvas.Brush.Style := AStyle;
+ end;
+ 
+@@ -425,67 +993,30 @@ begin
+     FreeAndNil(FPatternPainter);
+ end;
+ 
+-procedure TCanvasDrawer.SetFont(AFont: TFPCustomFont);
+-var
+-  st: TFontStyles = [];
++procedure TCanvasDrawer.SetFont(AFont: TFont);
+ begin
+   with GetCanvas.Font do begin
+-    if AFont is TFont then
+-      Assign(AFont)
+-    else begin
+-      BeginUpdate;
+-      FPColor := AFont.FPColor;
+-      Name := AFont.Name;
+-      Size := AFont.Size;
+-      Orientation := AFont.Orientation;
+-      if AFont.Italic then
+-        Include(st, fsItalic);
+-      if AFont.Bold then
+-        Include(st, fsBold);
+-      if AFont.Underline then
+-        Include(st, fsUnderline);
+-      if AFont.StrikeThrough then
+-        Include(st, fsStrikeOut);
+-      Style := st;
+-      EndUpdate;
+-    end;
+-    if FMonochromeColor <> clTAColor then
+-      Color := FMonochromeColor;
++    Assign(AFont);
++    Color := EffColor(AFont.Color, clWindowText);
+     if scaleFont in FScaleItems then
+-      Size := Scale(GetFontSize)
+-    else
+-      Size := GetFontSize;
++      Height := Self.Scale(Height);
+   end;
++  FOrientation := FGetFontOrientationFunc(AFont);
++  if FOrientation = 0 then
++    FOrientation := CanvasGetFontOrientationFunc(AFont);
+ end;
+ 
+-procedure TCanvasDrawer.SetPen(APen: TFPCustomPen);
++procedure TCanvasDrawer.SetPen(APen: TPen);
+ begin
+   with GetCanvas do begin
+-    if FXor then begin
+-      Brush.Style := bsClear;
+-      if APen = nil then
+-        Pen.Style := psSolid
+-      else
+-        Pen.Style := APen.Style;
+-      Pen.Mode := pmXor;
+-      Pen.Color := clWhite;
+-      if APen = nil then
+-        Pen.Width := 1
+-      else
+-        Pen.Width := APen.Width;
++    if APen = nil then begin
++      Pen.Style := psSolid;
++      Pen.Width := 1;
+     end
+     else begin
+-      if APen is TPen then
+-        Pen.Assign(APen)
+-      else  begin
+-        Pen.Color := FPColorToChartColor(APen.FPColor);
+-        Pen.Style := APen.Style;
+-        Pen.Width := APen.Width;
+-        Pen.Mode := APen.Mode;
+-        Pen.Pattern := APen.Pattern;
+-      end;
+-      if FMonochromeColor <> clTAColor then
+-        Pen.Color := FMonochromeColor;
++      Pen.Color := EffColor(APen.Color, clWindowText);
++      Pen.Style := APen.Style;
++      Pen.Width := APen.Width;
+     end;
+     if scalePen in FScaleItems then
+       Pen.Width := Self.Scale(Pen.Width);
+@@ -497,22 +1028,20 @@ end;
+ 
+ procedure TCanvasDrawer.SetPenColor(AColor: TChartColor);
+ begin
+-  if not FXor then
+-    GetCanvas.Pen.Color := ColorOrMono(AColor);
++  GetCanvas.Pen.Color := EffColor(AColor, clWindowText);
+ end;
+ 
+-procedure TCanvasDrawer.SetPenParams(AStyle: TFPPenStyle; AColor: TChartColor;
++procedure TCanvasDrawer.SetPenParams(AStyle: TPenStyle; AColor: TChartColor;
+   AWidth: Integer = 1);
+ begin
+   GetCanvas.Pen.Style := AStyle;
+   GetCanvas.Pen.Width := AWidth;
+-  if not FXor then
+-    GetCanvas.Pen.Color := ColorOrMono(AColor);
++  GetCanvas.Pen.Color := EffColor(AColor, clWindowText);
+   if Assigned(FPatternPainter) then
+     FPatternPainter.Prepare(AStyle, AWidth);
+ end;
+ 
+-procedure TCanvasDrawer.SetPenStyle(AStyle: TFPPenStyle);
++procedure TCanvasDrawer.SetPenStyle(AStyle: TPenStyle);
+ begin
+   if AStyle = GetCanvas.Pen.Style then
+     exit;
+@@ -529,110 +1058,42 @@ begin
+ end;
+ 
+ procedure TCanvasDrawer.SetTransparency(ATransparency: TChartTransparency);
+-
+-  function FillAlpha(AAlpha: Byte): Byte;
+-  var
+-    img: TRawImage;
+-    p, pEnd: PCardinal;
+-    x: Cardinal = 0;
+-    r: Cardinal = 0;
+-  begin
+-    FBuffer.BeginUpdate;
+-    img := FBuffer.RawImage;
+-    p := PCardinal(img.Data);
+-    TRGBAQuad(x).Alpha := AAlpha;
+-    pEnd := PCardinal(img.Data + img.DataSize);
+-    // This loop is time-critical, so: avoid conditionals inside,
+-    // use dword-sized instead of byte-sized access.
+-    while p < pEnd do begin
+-      // On the first pass, set all alpha values to AAlpha.
+-      // Drawing will reset alpha of changed pixels to zero.
+-      // On the second pass, flip unchanged pixels back to zero alpha,
+-      // and changed ones to the desired alpha level.
+-      p^ := p^ xor x;
+-      r := r or p^;
+-      Inc(p);
+-    end;
+-    FBuffer.EndUpdate;
+-    Result := TRGBAQuad(r).Alpha;
+-  end;
+-
+ begin
+   if FTransparency = ATransparency then exit;
+-  // For each transparency change, create a buffer bitmap, draw on that,
+-  // then alpha-blend the bitmap to the canvas.
+-  // This is slow, but currently seems the only way.
+-  if FTransparency > 0 then begin
+-    // StretchMaskBlt performs alpha blending only if the image contains
+-    // at least one non-zero alpha value, so fully transparent image
+-    // becomes black box. Workround: do not call StretchMaskBlt in this case.
+-    if FillAlpha(255 - FTransparency) > 0 then
+-      StretchMaskBlt(
+-        FCanvas.Handle, 0, 0, FCanvas.Width, FCanvas.Height,
+-        FBuffer.Canvas.Handle, 0, 0, FCanvas.Width, FCanvas.Height,
+-        0, 0, 0, SRCCOPY);
+-  end;
++  // For each transparency change, draw on a layer of its own, then put that on the canvas.
++  ReleaseLayer;
+   inherited;
+-  if FTransparency > 0 then begin
+-    FBuffer.SetSize(0, 0);
+-    FBuffer.SetSize(FCanvas.Width, FCanvas.Height);
+-    FillAlpha(255 - FTransparency);
++  if (FTransparency > 0) and (FCanvas.Context <> nil) and not FBounds.IsEmpty and
++    (Int64(FBounds.Width) * FBounds.Height <= MAX_LAYER_SIZE)
++  then begin
++    FLayer := TChartLayer.Create(FBounds);
++    FLayer.Canvas.Font := FCanvas.Font;
++    FLayer.Canvas.Pen := FCanvas.Pen;
++    FLayer.Canvas.Brush := FCanvas.Brush;
++    if FClipping then begin
++      FLayer.SaveState;
++      FLayer.ClipRect(FClipRect);
++    end;
+   end;
+ end;
+ 
+ function TCanvasDrawer.SimpleTextExtent(const AText: String): TPoint;
+ begin
+-  Result := GetCanvas.TextExtent(AText);
++  Result := TPoint(GetCanvas.TextExtent(AText));
+ end;
+ 
+ procedure TCanvasDrawer.SimpleTextOut(AX, AY: Integer; const AText: String);
+-
+-  procedure DrawSimpleText(ACanvas: TCanvas; x, y: Integer; const txt: String);
+-  // add right-to-left mode. Cannot use TextOut since it does not respect TextStyle
+-  var
+-    r: TRect;
+-    ts: TTextStyle;
+-  begin
+-    ts := ACanvas.TextStyle;
+-    ts.RightToLeft := FRightToLeft;
+-    ts.WordBreak := false;   // added to disable erroneous workbreaks in Linux printing
+-    ts.Clipping := false;
+-    r := Bounds(x, y, 1, 1);
+-    ACanvas.TextRect(r, x, y, txt, ts);
+-  end;
+-
+-  procedure DrawXorText;
+-  var
+-    bmp: TBitmap;
+-    p, ext, bmpSize: TPoint;
+-    a: Double;
+-  begin
++var
++  ext: TSize;
++begin
++  if AText = '' then exit;
++  if FOrientation mod 3600 <> 0 then
++    DrawTurnedText(AX, AY, AText)
++  else begin
+     ext := GetCanvas.TextExtent(AText);
+-    a := OrientToRad(GetCanvas.Font.Orientation);
+-    bmpSize := MeasureRotatedRect(ext, a);
+-    p := bmpSize div 2 - RotatePoint(ext div 2, -a);
+-
+-    bmp := TBitmap.Create;
+-    try
+-      bmp.SetSize(bmpSize.X, bmpSize.Y);
+-      bmp.Canvas.Brush.Style := bsClear;
+-      bmp.Canvas.Font := GetCanvas.Font;
+-      bmp.Canvas.Font.Color := clWhite;
+-      DrawSimpleText(bmp.Canvas, p.X, p.Y, AText);
+-      bmp.Canvas.Pen.Color := clWhite;
+-      BitBlt(
+-        GetCanvas.Handle, AX - p.X, AY - p.Y, bmpSize.X, bmpSize.Y,
+-        bmp.Canvas.Handle, 0, 0, SRCINVERT);
+-    finally
+-      bmp.Free;
+-    end;
++    GetCanvas.Context.DrawText(
++      Bounds(AX, AY, ext.cx, ext.cy), AText, GetCanvas.Font.Spec, taLeftJustify, false);
+   end;
+-
+-begin
+-  if FXor then
+-    DrawXorText
+-  else
+-    DrawSimpleText(GetCanvas, AX, AY, AText);
+ end;
+ 
+ 
+@@ -651,9 +1112,4 @@ begin
+   Result := Round(FCoeff * ADistance);
+ end;
+ 
+-initialization
+-  // Suppress incorrect "TAGeometry is unused" hint
+-  Unused(DoublePoint(0, 0));
+-
+ end.
+-
+diff --git a/src/tadrawutils.pas b/src/tadrawutils.pas
+index 404ca9c..f88b3ff 100644
+--- a/src/tadrawutils.pas
++++ b/src/tadrawutils.pas
+@@ -10,18 +10,38 @@
+ 
+ unit TADrawUtils;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+ uses
+-  SysUtils, Classes, FPCanvas, FPImage, Types, TAChartUtils, TALinePatterns;
++  SysUtils, Classes, Vcl.Graphics, FPImage, Types, TAChartUtils, TALinePatterns;
+ 
+ type
+-  // Same types as in Graphics unit, but without dependency.
+   TChartAntialiasingMode = (amDontCare, amOn, amOff);
+ 
+-type
++  { The font of a text in a chart. The font of the VCL has no direction, so it is kept here:
++    tenths of a degree, against the clock. }
++  TChartFont = class(TFont)
++  private
++    FOrientation: Integer;
++    function GetFPColor: TFPColor;
++    function GetFontStyle(AIndex: Integer): Boolean;
++    procedure SetFontStyle(AIndex: Integer; AValue: Boolean);
++    procedure SetFPColor(const AValue: TFPColor);
++    procedure SetOrientation(AValue: Integer);
++  public
++    procedure Assign(ASource: TPersistent); override;
++    function CopyFont: TChartFont;
++    property Bold: Boolean index Ord(fsBold) read GetFontStyle write SetFontStyle;
++    property FPColor: TFPColor read GetFPColor write SetFPColor;
++    property Italic: Boolean index Ord(fsItalic) read GetFontStyle write SetFontStyle;
++    property StrikeThrough: Boolean index Ord(fsStrikeOut) read GetFontStyle write SetFontStyle;
++    property Underline: Boolean index Ord(fsUnderline) read GetFontStyle write SetFontStyle;
++  published
++    property Orientation: Integer read FOrientation write SetOrientation default 0;
++  end;
++
+   ISimpleTextOut = interface
+     function HtmlTextExtent(const AText: String): TPoint;
+     procedure HtmlTextOut(AX, AY: Integer; const AText: String);
+@@ -58,7 +78,7 @@ type
+   end;
+ 
+   TChartColorToFPColorFunc = function (AColor: TChartColor): TFPColor;
+-  TGetFontOrientationFunc = function (AFont: TFPCustomFont): Integer;
++  TGetFontOrientationFunc = function (AFont: TFont): Integer;
+ 
+   TChartTransparency = 0..255;
+ 
+@@ -84,7 +104,7 @@ type
+     function GetFontSize: Integer;
+     function GetFontStyle: TChartFontStyles;
+     function GetPenColor: TChartColor;
+-    function GetPenStyle: TFPPenStyle;
++    function GetPenStyle: TPenStyle;
+     function GetPenWidth: Integer;
+     procedure SetDoChartColorToFPColorFunc(AValue: TChartColorToFPColorFunc);
+     procedure Line(AX1, AY1, AX2, AY2: Integer);
+@@ -108,17 +128,17 @@ type
+     procedure ResetFont;
+     function Scale(ADistance: Integer): Integer;
+     procedure SetAntialiasingMode(AValue: TChartAntialiasingMode);
+-    procedure SetBrush(ABrush: TFPCustomBrush);
++    procedure SetBrush(ABrush: TBrush);
+     procedure SetBrushColor(AColor: TChartColor);
+-    procedure SetBrushParams(AStyle: TFPBrushStyle; AColor: TChartColor);
++    procedure SetBrushParams(AStyle: TBrushStyle; AColor: TChartColor);
+     procedure SetEnhancedBrokenLines(AValue: Boolean);
+-    procedure SetFont(AValue: TFPCustomFont);
++    procedure SetFont(AValue: TFont);
+     procedure SetGetFontOrientationFunc(AValue: TGetFontOrientationFunc);
+     procedure SetMonochromeColor(AColor: TChartColor);
+-    procedure SetPen(APen: TFPCustomPen);
++    procedure SetPen(APen: TPen);
+     procedure SetPenColor(AColor: TChartColor);
+-    procedure SetPenParams(AStyle: TFPPenStyle; AColor: TChartColor; AWidth: Integer = 1);
+-    procedure SetPenStyle(AStyle: TFPPenStyle);
++    procedure SetPenParams(AStyle: TPenStyle; AColor: TChartColor; AWidth: Integer = 1);
++    procedure SetPenStyle(AStyle: TPenStyle);
+     procedure SetPenWidth(AWidth: Integer);
+     function GetRightToLeft: Boolean;
+     procedure SetRightToLeft(AValue: Boolean);
+@@ -130,10 +150,10 @@ type
+       ATextFormat: TChartTextFormat = tfNormal): TPoint;
+     function TextOut: TChartTextOut;
+ 
+-    property Brush: TFPCustomBrush write SetBrush;
++    property Brush: TBrush write SetBrush;
+     property BrushColor: TChartColor read GetBrushColor write SetBrushColor;
+-    property Font: TFPCustomFont write SetFont;
+-    property Pen: TFPCustomPen write SetPen;
++    property Font: TFont write SetFont;
++    property Pen: TPen write SetPen;
+     property DoChartColorToFPColor: TChartColorToFPColorFunc
+       write SetDoChartColorToFPColorFunc;
+     property DoGetFontOrientation: TGetFontOrientationFunc
+@@ -192,13 +212,20 @@ type
+     function TextOut: TChartTextOut;
+   end;
+ 
++  { A picture whose pixels are transparent until they are set }
++  TChartImage = class(TFPCompactImgRGBA8Bit)
++  public
++    constructor Create(const ASize: TPoint); reintroduce;
++    procedure PutColor(AX, AY: Integer; AColor: TChartColor);
++  end;
++
+   TChartLinePatternPainter = class(TLinePatternPainter)
+   private
+     FDrawer: IChartDrawer;
+   protected
+     procedure DoLineTo(X, Y: Integer); override;
+     procedure DoMoveTo(X, Y: Integer); override;
+-    procedure SetPenStyle(AStyle: TFPPenStyle); override;
++    procedure SetPenStyle(AStyle: TPenStyle); override;
+   public
+     constructor Create(ADrawer: IChartDrawer);
+     property PenStyle;
+@@ -209,6 +236,10 @@ type
+   function FPColorToChartColor(AFPColor: TFPColor): TChartColor;
+   function ColorDef(AColor, ADefaultColor: TChartColor): TChartColor; inline;
+ 
++  { Hue, lightness and saturation, all from 0 to 255 }
++  procedure ColorToHLS(AColor: TChartColor; out AHue, ALightness, ASaturation: Byte);
++  function HLSToColor(AHue, ALightness, ASaturation: Byte): TChartColor;
++
+   function Wordwrap(const AText: String; ADrawer: IChartDrawer;
+     AMaxWidth: Integer; ATextFormat: TChartTextFormat): String;
+ 
+@@ -236,8 +267,8 @@ type
+     FSize: TPoint;
+     FPos: TPoint;
+     FRotPos: TPoint;
+-    FCurrentFont: TFPCustomFont;
+-    FSavedFont: TFPCustomFont;
++    FCurrentFont: TChartFont;
++    FSavedFont: TChartFont;
+     FFontAngle: Double;
+   protected
+     procedure ClearFontStack;
+@@ -254,12 +285,57 @@ type
+     procedure TextOut(AX, AY: Integer; const AText: String);
+   end;
+ 
++{ TChartFont }
++
++procedure TChartFont.Assign(ASource: TPersistent);
++begin
++  if ASource is TChartFont then
++    FOrientation := TChartFont(ASource).FOrientation;
++  inherited Assign(ASource);
++end;
++
++function TChartFont.CopyFont: TChartFont;
++begin
++  Result := TChartFont.Create;
++  Result.Assign(Self);
++end;
++
++function TChartFont.GetFontStyle(AIndex: Integer): Boolean;
++begin
++  Result := TFontStyle(AIndex) in Style;
++end;
++
++function TChartFont.GetFPColor: TFPColor;
++begin
++  Result := ChartColorToFPColor(ColorToRGB(Color));
++end;
++
++procedure TChartFont.SetFontStyle(AIndex: Integer; AValue: Boolean);
++begin
++  if AValue then
++    Style := Style + [TFontStyle(AIndex)]
++  else
++    Style := Style - [TFontStyle(AIndex)];
++end;
++
++procedure TChartFont.SetFPColor(const AValue: TFPColor);
++begin
++  Color := FPColorToChartColor(AValue);
++end;
++
++procedure TChartFont.SetOrientation(AValue: Integer);
++begin
++  if FOrientation = AValue then exit;
++  FOrientation := AValue;
++  Changed;
++end;
++
+ { THTMLAnalyzer }
+ 
+ constructor THTMLAnalyzer.Create(ADrawer: IChartDrawer);
+ begin
+   FDrawer := ADrawer;
+-  FSavedFont := TFPCustomFont.Create;
++  FSavedFont := TChartFont.Create;
+   FFontStack := TFPList.Create;
+ end;
+ 
+@@ -267,7 +343,7 @@ destructor THTMLAnalyzer.Destroy;
+ var
+   j: Integer;
+ begin
+-  for j:=0 to FFontStack.Count-1 do TFPCustomFont(FFontStack[j]).Free;
++  for j:=0 to FFontStack.Count-1 do TChartFont(FFontStack[j]).Free;
+   FFontStack.Free;
+   FCurrentFont.Free;
+   FSavedFont.Free;
+@@ -278,7 +354,7 @@ procedure THTMLAnalyzer.ClearFontStack;
+ var
+   j: Integer;
+ begin
+-  for j:=0 to FFontStack.Count-1 do TFPCustomFont(FFontStack[j]).Free;
++  for j:=0 to FFontStack.Count-1 do TChartFont(FFontStack[j]).Free;
+   FFontStack.Clear;
+ end;
+ 
+@@ -445,13 +521,13 @@ end;
+ procedure THTMLAnalyzer.PopFont;
+ begin
+   FCurrentFont.Free;
+-  FCurrentFont := TFPCustomFont(FFontStack[FFontStack.Count-1]);
++  FCurrentFont := TChartFont(FFontStack[FFontStack.Count-1]);
+   FFontStack.Delete(FFontStack.Count-1);
+ end;
+ 
+ procedure THTMLAnalyzer.PushFont;
+ var
+-  fnt: TFPCustomFont;
++  fnt: TChartFont;
+ begin
+   fnt := FCurrentFont.CopyFont;
+   fnt.Orientation := FCurrentFont.Orientation;
+@@ -510,7 +586,7 @@ begin
+   end;
+ end;
+ 
+-function DummyGetFontOrientationFunc(AFont: TFPCustomFont): Integer;
++function DummyGetFontOrientationFunc(AFont: TFont): Integer;
+ begin
+   Unused(AFont);
+   Result := 0;
+@@ -529,6 +605,73 @@ begin
+   Result := IfThen(AColor = clTAColor, ADefaultColor, AColor);
+ end;
+ 
++procedure ColorToHLS(AColor: TChartColor; out AHue, ALightness, ASaturation: Byte);
++var
++  r, g, b, h, l, s, hi, lo, d: Double;
++begin
++  AColor := ColorToRGB(AColor);
++  r := (AColor and $FF) / 255;
++  g := ((AColor shr 8) and $FF) / 255;
++  b := ((AColor shr 16) and $FF) / 255;
++  hi := MaxValue([r, g, b]);
++  lo := MinValue([r, g, b]);
++  d := hi - lo;
++  l := (hi + lo) / 2;
++  h := 0;
++  s := 0;
++  if d > 0 then begin
++    if l <= 0.5 then
++      s := d / (hi + lo)
++    else
++      s := d / (2 - hi - lo);
++    if r = hi then
++      h := (g - b) / d
++    else if g = hi then
++      h := 2 + (b - r) / d
++    else
++      h := 4 + (r - g) / d;
++    if h < 0 then
++      h += 6;
++  end;
++  AHue := Round(h / 6 * 255);
++  ALightness := Round(l * 255);
++  ASaturation := Round(s * 255);
++end;
++
++function HLSToColor(AHue, ALightness, ASaturation: Byte): TChartColor;
++var
++  p, q: Double;
++
++  function Part(AHuePart: Double): Integer;
++  begin
++    if AHuePart < 0 then
++      AHuePart += 6
++    else if AHuePart >= 6 then
++      AHuePart -= 6;
++    if AHuePart < 1 then
++      Result := Round((p + (q - p) * AHuePart) * 255)
++    else if AHuePart < 3 then
++      Result := Round(q * 255)
++    else if AHuePart < 4 then
++      Result := Round((p + (q - p) * (4 - AHuePart)) * 255)
++    else
++      Result := Round(p * 255);
++  end;
++
++var
++  h, l, s: Double;
++begin
++  h := AHue / 255 * 6;
++  l := ALightness / 255;
++  s := ASaturation / 255;
++  if l <= 0.5 then
++    q := l * (1 + s)
++  else
++    q := l + s - l * s;
++  p := 2 * l - q;
++  Result := Part(h + 2) or (Part(h) shl 8) or (Part(h - 2) shl 16);
++end;
++
+ { TChartTextOut }
+ 
+ function TChartTextOut.Alignment(AAlignment: TAlignment): TChartTextOut;
+@@ -826,6 +969,24 @@ begin
+   Result := TChartTextOut.Create(Self);
+ end;
+ 
++{ TChartImage }
++
++constructor TChartImage.Create(const ASize: TPoint);
++var
++  x, y: Integer;
++begin
++  inherited Create(Max(ASize.X, 0), Max(ASize.Y, 0));
++  for y := 0 to Height - 1 do
++    for x := 0 to Width - 1 do
++      Colors[x, y] := colTransparent;
++end;
++
++procedure TChartImage.PutColor(AX, AY: Integer; AColor: TChartColor);
++begin
++  if (AX >= 0) and (AY >= 0) and (AX < Width) and (AY < Height) then
++    Colors[AX, AY] := ChartColorToFPColor(ColorToRGB(AColor));
++end;
++
+ { TChartLinePatternPainter }
+ 
+ constructor TChartLinePatternPainter.Create(ADrawer: IChartDrawer);
+@@ -844,7 +1005,7 @@ begin
+   FDrawer.MoveTo(X, Y);
+ end;
+ 
+-procedure TChartLinePatternPainter.SetPenStyle(AStyle: TFPPenStyle);
++procedure TChartLinePatternPainter.SetPenStyle(AStyle: TPenStyle);
+ begin
+   inherited;
+  // FDrawer.SetPenStyle(psSolid);
+diff --git a/src/taenumerators.pas b/src/taenumerators.pas
+index f804674..d061dbe 100644
+--- a/src/taenumerators.pas
++++ b/src/taenumerators.pas
+@@ -10,7 +10,7 @@
+ }
+ unit TAEnumerators;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+diff --git a/src/taexpressionseries.pas b/src/taexpressionseries.pas
+index df3d27a..d7702be 100644
+--- a/src/taexpressionseries.pas
++++ b/src/taexpressionseries.pas
+@@ -18,13 +18,13 @@
+ 
+ unit TAExpressionSeries;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ 
+ interface
+ 
+ uses
+-  Classes, Graphics, SysUtils, fpexprpars,
++  Classes, Vcl.Graphics, SysUtils, fpexprpars,
+   TAChartUtils, TADrawUtils, TAFuncSeries;
+ 
+ type
+diff --git a/src/tafitlib.pas b/src/tafitlib.pas
+index f8b4b08..120af32 100644
+--- a/src/tafitlib.pas
++++ b/src/tafitlib.pas
+@@ -6,7 +6,7 @@
+ 
+ unit TAFitLib;
+ 
+-{$mode objfpc}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$modeswitch nestedprocvars}
+ 
+ interface
+diff --git a/src/tafitutils.pas b/src/tafitutils.pas
+index b5210f4..02974e3 100644
+--- a/src/tafitutils.pas
++++ b/src/tafitutils.pas
+@@ -10,7 +10,7 @@
+ }
+ unit TAFitUtils;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+diff --git a/src/tafuncseries.pas b/src/tafuncseries.pas
+index fd76670..8ec77ea 100644
+--- a/src/tafuncseries.pas
++++ b/src/tafuncseries.pas
+@@ -1,4 +1,4 @@
+-﻿{
++{
+ 
+  Function series for TAChart.
+ 
+@@ -12,13 +12,13 @@
+ }
+ unit TAFuncSeries;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ 
+ interface
+ 
+ uses
+-  Classes, Graphics, typ, Types, IntfGraphics,
++  Classes, Vcl.Graphics, typ, Types,
+   TAChartUtils, TACustomFuncSeries, TACustomSeries, TACustomSource, TASources,
+   TADrawUtils, TAFitUtils, TALegend, TATypes, TAFitLib, TAStyles, TAColorMap;
+ 
+@@ -435,7 +435,7 @@ type
+     FStepX: TFuncSeriesStep;
+     FStepY: TFuncSeriesStep;
+     FUseImage: TUseImage;
+-    FBufferImage: TLazIntfImage;
++    FBufferImage: TChartImage;
+     function GetBuiltinColorSource: TListChartSource;
+     function GetBuiltinPalette: TColorMapPalette;
+     function GetColorSource: TCustomChartSource;
+@@ -518,8 +518,7 @@ type
+ implementation
+ 
+ uses
+-  ipf,
+-  GraphType, Math, spe, StrUtils, SysUtils, LazMethodList,
++  ipf, Math, spe, StrUtils, SysUtils,
+   TAChartStrConsts, TAGeometry, TAGraph, TAMath;
+ 
+ const
+@@ -2582,7 +2581,6 @@ var
+   pt, next, offset: TPoint;
+   gp: TDoublePoint;
+   v: Double;
+-  rawImage: TRawImage;
+   optimize: Boolean;
+   x, y: Integer;
+   cellColor: TChartColor;
+@@ -2617,7 +2615,7 @@ begin
+     end else
+     begin
+       FBufferImage.Free;
+-      FBufferImage := CreateLazIntfImage(rawImage, r.BottomRight - r.TopLeft)
++      FBufferImage := TChartImage.Create(r.BottomRight - r.TopLeft)
+     end;
+   end else
+   begin
+@@ -2661,7 +2659,7 @@ begin
+           cellColor := FColorMap.ColorByValue(v);
+         for y := cell.Top - r.Top to cell.Bottom - r.Top - 2 do
+           for x := cell.Left - r.Left to cell.Right - r.Left - 2 do
+-            FBufferImage.TColors[x, y] := cellColor;
++            FBufferImage.PutColor(x, y, cellColor);
+       end
+       else begin
+         if ColorSource <> nil then
+diff --git a/src/tageometry.pas b/src/tageometry.pas
+index 09f7bf1..d4b8176 100644
+--- a/src/tageometry.pas
++++ b/src/tageometry.pas
+@@ -9,7 +9,7 @@
+ }
+ unit TAGeometry;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ 
+ interface
+diff --git a/src/tagraph.pas b/src/tagraph.pas
+index 94a441e..e1da255 100644
+--- a/src/tagraph.pas
++++ b/src/tagraph.pas
+@@ -1,4 +1,4 @@
+-﻿{
++{
+  /***************************************************************************
+                                TAGraph.pas
+                                -----------
+@@ -17,13 +17,13 @@
+ }
+ unit TAGraph;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ 
+ interface
+ 
+ uses
+-  Graphics, Classes, Controls, LCLType, SysUtils,
++  Vcl.Graphics, Classes, Vcl.Controls, SysUtils,
+   TAChartAxis, TAChartAxisUtils, TAChartUtils, TADrawUtils, TAGUIConnector,
+   TALegend, TATextElements, TATypes;
+ 
+@@ -235,6 +235,7 @@ type
+     FExtentBroadcaster: TBroadcaster;
+     FFullExtentBroadcaster: TBroadcaster;
+     FIsZoomed: Boolean;
++    FLastKey: Word;
+     FOffset: TDoublePoint;   // Coordinates transformation
+     FOffsetInt: TPoint;      // Coordinates transformation
+     FOnAfterPaint: TChartEvent;
+@@ -256,6 +257,8 @@ type
+       const AMinDataSpace: Integer);
+     procedure FindComponentClass(
+       AReader: TReader; const AClassName: String; var AClass: TComponentClass);
++    procedure SetCloneName(
++      AReader: TReader; AComponent: TComponent; var AName: String);
+     function FullExtentBroadcastActive: Boolean;
+     function GetChartHeight: Integer;
+     function GetChartWidth: Integer;
+@@ -317,11 +320,8 @@ type
+     procedure Clear(ADrawer: IChartDrawer; const ARect: TRect);
+     procedure DisplaySeries(ADrawer: IChartDrawer);
+     procedure DrawBackWall(ADrawer: IChartDrawer);
+-    procedure KeyDownAfterInterface(var AKey: Word; AShift: TShiftState); override;
+-    procedure KeyUpAfterInterface(var AKey: Word; AShift: TShiftState); override;
+-    {$IFDEF LCLGtk2}
+-    procedure DoOnResize; override;
+-    {$ENDIF}
++    procedure KeyDown(var AKey: Word; AShift: TShiftState); override;
++    procedure KeyUp(var AKey: Word; AShift: TShiftState); override;
+     procedure Notification(
+       AComponent: TComponent; AOperation: TOperation); override;
+     procedure PrepareAxis(ADrawer: IChartDrawer);
+@@ -334,7 +334,6 @@ type
+   public
+     constructor Create(AOwner: TComponent); override;
+     destructor Destroy; override;
+-    procedure EraseBackground(DC: HDC); override;
+     procedure GetChildren(AProc: TGetChildProc; ARoot: TComponent); override;
+     procedure Paint; override;
+     procedure SetChildOrder(Child: TComponent; Order: Integer); override;
+@@ -349,7 +348,7 @@ type
+     procedure ClearSeries;
+     function Clone: TChart; overload;
+     function Clone(ANewOwner, ANewParent: TComponent): TChart; overload;
+-    procedure CopyToClipboard(AClass: TRasterImageClass);
++    procedure CopyToClipboard;
+     procedure CopyToClipboardBitmap;
+     procedure DeleteSeries(ASeries: TBasicChartSeries);
+     procedure DisableRedrawing;
+@@ -366,8 +365,8 @@ type
+     procedure Prepare;
+     procedure RemoveSeries(ASeries: TBasicChartSeries); inline;
+     procedure SaveToBitmapFile(const AFileName: String); inline;
+-    procedure SaveToFile(AClass: TRasterImageClass; AFileName: String);
+-    function SaveToImage(AClass: TRasterImageClass): TRasterImage;
++    procedure SaveToFile(AClass: TGraphicClass; AFileName: String);
++    function SaveToImage(AClass: TGraphicClass): TGraphic;
+     procedure StyleChanged(Sender: TObject); override;
+     function UsesBuiltinToolset: Boolean;
+     procedure ZoomFull(AImmediateRecalc: Boolean = false); override;
+@@ -398,6 +397,8 @@ type
+     property FullExtentBroadcaster: TBroadcaster read FFullExtentBroadcaster;
+     property HorAxis: TChartAxis read GetHorAxis;
+     property IsZoomed: Boolean read FIsZoomed;
++    { The key of the last KeyDown, for the tools }
++    property LastKey: Word read FLastKey;
+     property LogicalExtent: TDoubleRect read FLogicalExtent write SetLogicalExtent;
+     property MinDataSpace: Integer
+       read FMinDataSpace write SetMinDataSpace; // default DEF_MIN_DATA_SPACE;
+@@ -482,37 +483,35 @@ type
+     property Align;
+     property Anchors;
+     property BiDiMode;
+-    property BorderSpacing;
+-    property Color default clForm;
++    property Color default clBtnFace;
+     property Constraints;
+-    property DoubleBuffered;
+-    property DragCursor;
+-    property DragMode;
+     property Enabled;
+-    property ParentBiDiMode;
+     property ParentColor default false;
++    property Padding;
+     property ParentShowHint;
+     property PopupMenu;
+     property ShowHint;
++    property TabOrder;
++    property TabStop;
+     property Visible;
+ 
+   published
+     property OnClick;
+     property OnContextPopup;
+     property OnDblClick;
+-    property OnDragDrop;
+-    property OnDragOver;
+-    property OnEndDrag;
++    property OnEnter;
++    property OnExit;
++    property OnKeyDown;
++    property OnKeyPress;
++    property OnKeyUp;
+     property OnMouseDown;
+     property OnMouseEnter;
+     property OnMouseLeave;
+     property OnMouseMove;
+     property OnMouseUp;
++    property OnMouseWheel;
+     property OnResize;
+-    property OnStartDrag;
+   end;
+-
+-procedure Register;
+ procedure RegisterSeriesClass(ASeriesClass: TSeriesClass; const ACaption: String); overload;
+ procedure RegisterSeriesClass(ASeriesClass: TSeriesClass; ACaptionPtr: PStr); overload;
+ 
+@@ -522,11 +521,8 @@ var
+ 
+ implementation
+ 
+-{$R tagraph.res}
+-
+ uses
+-  Math, Types,
+-  Clipbrd, Dialogs, LResources, LazMethodList,
++  Math, Types, Vcl.Backend, Vcl.Clipbrd, Vcl.Dialogs, Vcl.Imaging.pngimage,
+   TADrawerCanvas, TAGeometry, TAMath, TAStyles;
+ 
+ const
+@@ -539,19 +535,6 @@ begin
+     TBasicChartSeries(AItem1).ZPosition - TBasicChartSeries(AItem2).ZPosition;
+ end;
+ 
+-procedure Register;
+-var
+-  i: Integer;
+-  sc: TSeriesClass;
+-begin
+-  RegisterComponents(CHART_COMPONENT_IDE_PAGE, [TChart]);
+-  for i := 0 to SeriesClassRegistry.Count - 1 do begin
+-    sc := TSeriesClass(SeriesClassRegistry.GetClass(i));
+-    RegisterClass(sc);
+-    RegisterNoIcon([sc]);
+-  end;
+-end;
+-
+ procedure RegisterSeriesClass(ASeriesClass: TSeriesClass; const ACaption: String);
+ begin
+   if SeriesClassRegistry.IndexOfClass(ASeriesClass) < 0 then
+@@ -564,22 +547,6 @@ begin
+     SeriesClassRegistry.Add(TClassRegistryItem.CreateRes(ASeriesClass, ACaptionPtr));
+ end;
+ 
+-procedure WriteComponentToStream(AStream: TStream; AComponent: TComponent);
+-var
+-  writer: TWriter;
+-  destroyDriver: Boolean = false;
+-begin
+-  writer := CreateLRSWriter(AStream, destroyDriver);
+-  try
+-    writer.Root := AComponent.Owner;
+-    writer.WriteComponent(AComponent);
+-  finally
+-    if destroyDriver then
+-      writer.Driver.Free;
+-    writer.Free;
+-  end;
+-end;
+-
+ { TBasicChartSeriesEnumerator }
+ 
+ function TBasicChartSeriesEnumerator.GetCurrent: TBasicChartSeries;
+@@ -678,33 +645,62 @@ end;
+ function TChart.Clone(ANewOwner, ANewParent: TComponent): TChart;
+ var
+   ms: TMemoryStream;
+-  cloned: TComponent = nil;
++  reader: TReader;
++  writer: TWriter;
+ begin
+   ms := TMemoryStream.Create;
+   try
+-    WriteComponentToStream(ms, Self);
+-    ms.Seek(0, soBeginning);
+-    ReadComponentFromBinaryStream(
+-      ms, cloned, @FindComponentClass, ANewOwner, ANewParent, Owner);
+-    Result := cloned as TChart;
++    writer := TWriter.Create(ms, 4096);
++    try
++      writer.Root := Owner;
++      writer.WriteComponent(Self);
++    finally
++      writer.Free;
++    end;
++    ms.Position := 0;
++    reader := TReader.Create(ms, 4096);
++    try
++      // The handlers of the events belong to the owner of this chart.
++      reader.Root := Owner;
++      reader.Owner := ANewOwner;
++      reader.Parent := ANewParent;
++      reader.OnFindComponentClass := @FindComponentClass;
++      reader.OnSetName := @SetCloneName;
++      reader.BeginReferences;
++      try
++        Result := reader.ReadComponent(nil) as TChart;
++        reader.FixupReferences;
++      finally
++        reader.EndReferences;
++      end;
++    finally
++      reader.Free;
++    end;
+   finally
+     ms.Free;
+   end;
+ end;
+ 
+-procedure TChart.CopyToClipboard(AClass: TRasterImageClass);
++{ Other programs get a picture. }
++procedure TChart.CopyToClipboard;
++var
++  bytes: TBytesStream;
++  img: TGraphic;
+ begin
+-  with SaveToImage(AClass) do
+-    try
+-      SaveToClipboardFormat(RegisterClipboardFormat(MimeType));
+-    finally
+-      Free;
+-    end;
++  img := SaveToImage(TPngImage);
++  bytes := TBytesStream.Create;
++  try
++    img.SaveToStream(bytes);
++    Clipboard.SetPicture(Copy(bytes.Bytes, 0, bytes.Size));
++  finally
++    bytes.Free;
++    img.Free;
++  end;
+ end;
+ 
+ procedure TChart.CopyToClipboardBitmap;
+ begin
+-  CopyToClipboard(TBitmap);
++  CopyToClipboard;
+ end;
+ 
+ constructor TChart.Create(AOwner: TComponent);
+@@ -736,7 +732,7 @@ begin
+   Height := DEFAULT_CHART_HEIGHT;
+ 
+   FSeries := TChartSeriesList.Create;
+-  Color := clForm;
++  Color := clBtnFace;
+   FBackColor := clWindow;
+   FIsZoomed := false;
+   FLegend := TChartLegend.Create(Self);
+@@ -916,15 +912,6 @@ begin
+       inherited DoMouseWheel(AShift, AWheelDelta, AMousePos);
+ end;
+ 
+-{$IFDEF LCLGtk2}
+-procedure TChart.DoOnResize;
+-begin
+-  inherited;
+-  // FIXME: GTK does not invalidate the control on resizing, do it manually
+-  Invalidate;
+-end;
+-{$ENDIF}
+-
+ procedure TChart.Draw(ADrawer: IChartDrawer; const ARect: TRect);
+ var
+   NewClipRect: TRect;
+@@ -1142,12 +1129,6 @@ begin
+   FDisableRedrawingCounter -= 1;
+ end;
+ 
+-procedure TChart.EraseBackground(DC: HDC);
+-begin
+-  // do not erase, since we will paint over it anyway
+-  Unused(DC);
+-end;
+-
+ procedure TChart.FindComponentClass(
+   AReader: TReader; const AClassName: String; var AClass: TComponentClass);
+ var
+@@ -1398,23 +1379,24 @@ begin
+     SafeInRangeWithBounds(AP.Y, YGraphMin, YGraphMax);
+ end;
+ 
+-procedure TChart.KeyDownAfterInterface(var AKey: Word; AShift: TShiftState);
++procedure TChart.KeyDown(var AKey: Word; AShift: TShiftState);
+ var
+   p: TPoint;
+   ts: TBasicChartToolset;
+ begin
+-  p := ScreenToClient(Mouse.CursorPos);
++  FLastKey := AKey;
++  p := ScreenToClient(Backend.CursorPos);
+   ts := GetToolset;
+   if (ts <> nil) and ts.Dispatch(Self, evidKeyDown, AShift, p) then exit;
+   inherited;
+ end;
+ 
+-procedure TChart.KeyUpAfterInterface(var AKey: Word; AShift: TShiftState);
++procedure TChart.KeyUp(var AKey: Word; AShift: TShiftState);
+ var
+   p: TPoint;
+   ts: TBasicChartToolset;
+ begin
+-  p := ScreenToClient(Mouse.CursorPos);
++  p := ScreenToClient(Backend.CursorPos);
+   // To find a tool, toolset must see the shift state with the key still down.
+   case AKey of
+     VK_CONTROL: AShift += [ssCtrl];
+@@ -1447,7 +1429,7 @@ procedure TChart.MouseMove(Shift: TShiftState; X, Y: Integer);
+ var
+   ts: TBasicChartToolset;
+ begin
+-  if AutoFocus then
++  if AutoFocus and not Focused and CanFocus then
+     SetFocus;
+   ts := GetToolset;
+   if (ts <> nil) and ts.Dispatch(Self, evidMouseMove, Shift, Point(X, Y)) then
+@@ -1640,7 +1622,7 @@ begin
+   SaveToFile(TBitmap, AFileName);
+ end;
+ 
+-procedure TChart.SaveToFile(AClass: TRasterImageClass; AFileName: String);
++procedure TChart.SaveToFile(AClass: TGraphicClass; AFileName: String);
+ begin
+   with SaveToImage(AClass) do
+     try
+@@ -1650,13 +1632,21 @@ begin
+     end;
+ end;
+ 
+-function TChart.SaveToImage(AClass: TRasterImageClass): TRasterImage;
++function TChart.SaveToImage(AClass: TGraphicClass): TGraphic;
++var
++  bmp: TBitmap;
+ begin
+   Result := AClass.Create;
++  bmp := TBitmap.Create;
+   try
+-    Result.Width := Width;
+-    Result.Height := Height;
+-    PaintOnCanvas(Result.Canvas, Rect(0, 0, Width, Height));
++    try
++      bmp.PixelFormat := pf24bit;
++      bmp.SetSize(Width, Height);
++      PaintOnCanvas(bmp.Canvas, Rect(0, 0, Width, Height));
++      Result.Assign(bmp);
++    finally
++      bmp.Free;
++    end;
+   except
+     Result.Free;
+     raise;
+@@ -1708,6 +1698,15 @@ begin
+   end;
+ end;
+ 
++{ A component of the clone gets no name when its new owner already has one of that name. }
++procedure TChart.SetCloneName(
++  AReader: TReader; AComponent: TComponent; var AName: String);
++begin
++  Unused(AReader);
++  if (AComponent.Owner <> nil) and (AComponent.Owner.FindComponent(AName) <> nil) then
++    AName := '';
++end;
++
+ procedure TChart.SetChildOrder(Child: TComponent; Order: Integer);
+ var
+   i: Integer;
+@@ -2196,9 +2195,8 @@ begin
+   if Assigned(FChart) then
+   begin
+     FChart.FActiveToolIndex := Index;
+-    FChart.MouseCapture := true;
+     FChart.FDisablePopupMenu := false;
+-    FStartMousePos := Mouse.CursorPos;
++    FStartMousePos := Backend.CursorPos;
+   end;
+ end;
+ 
+@@ -2206,7 +2204,6 @@ procedure TBasicChartTool.Deactivate;
+ begin
+   if Assigned(FChart) then
+   begin
+-    FChart.MouseCapture := false;
+     FChart.FActiveToolIndex := -1;
+     if PopupMenuConflict then
+       FChart.FDisablePopupMenu := true;
+@@ -2218,28 +2215,7 @@ begin
+   Result := false;
+ end;
+ 
+-procedure SkipObsoleteChartProperties;
+-const
+-  MIRRORX_NOTE = 'Obsolete, use BottomAxis.Invert instead';
+-  AXIS_COLOR_NOTE = 'Obsolete, use Axis.TickColor instead';
+-  ANGLE_NOTE = 'Obsolete, use Font.Orientation instead';
+-  NOTE = 'Obsolete, use Extent instead';
+-  NAMES: array [1..4] of String = (
+-    'XGraph', 'YGraph', 'AutoUpdateX', 'AutoUpdateY');
+-var
+-  i: Integer;
+-begin
+-  RegisterPropertyToSkip(TChart, 'MirrorX', MIRRORX_NOTE, '');
+-  RegisterPropertyToSkip(TChart, 'AxisColor', AXIS_COLOR_NOTE, '');
+-  RegisterPropertyToSkip(TChartAxisTitle, 'Angle', ANGLE_NOTE, '');
+-  for i := 1 to High(NAMES) do begin
+-    RegisterPropertyToSkip(TChart, NAMES[i] + 'Min', NOTE, '');
+-    RegisterPropertyToSkip(TChart, NAMES[i] + 'Max', NOTE, '');
+-  end;
+-end;
+-
+ initialization
+-  SkipObsoleteChartProperties;
+   SeriesClassRegistry := TClassRegistry.Create;
+   ShowMessageProc := @ShowMessage;
+ 
+diff --git a/src/taguiconnector.pas b/src/taguiconnector.pas
+index bdb0899..db3e9f8 100644
+--- a/src/taguiconnector.pas
++++ b/src/taguiconnector.pas
+@@ -10,12 +10,12 @@
+ }
+ unit TAGUIConnector;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+ uses
+-  Classes, Graphics,
++  Classes, Vcl.Graphics,
+   TAChartUtils, TADrawUtils, TADrawerCanvas;
+ 
+ type
+diff --git a/src/tahtml.pas b/src/tahtml.pas
+index 487951c..09f51a5 100644
+--- a/src/tahtml.pas
++++ b/src/tahtml.pas
+@@ -1,6 +1,6 @@
+ unit TAHtml;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+@@ -15,7 +15,7 @@ function HTMLToFPColor(const AText: String): TFPColor;
+ implementation
+ 
+ uses
+-  SysUtils, htmldefs, LazUTF8,
++  SysUtils, htmldefs,
+   TAChartUtils;
+ 
+ function ReplaceHTMLEntities(const AText: String): String;
+@@ -37,7 +37,7 @@ begin
+                inc(i);
+              end;
+              if ResolveHTMLEntityReference(s, wch) then
+-               Result := Result + UnicodeToUTF8(cardinal(wch));
++               Result := Result + UTF8Encode(UnicodeString(wch));
+            end;
+       else Result := Result + AText[i];
+     end;
+diff --git a/src/taintervalsources.pas b/src/taintervalsources.pas
+index bbb3c25..5b84407 100644
+--- a/src/taintervalsources.pas
++++ b/src/taintervalsources.pas
+@@ -11,7 +11,7 @@
+ 
+ unit TAIntervalSources;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+@@ -147,9 +147,6 @@ const
+   DEFAULT_MINUTE_FORMAT = 'hh:nn';
+   DEFAULT_SECOND_FORMAT = 'nn:ss';
+   DEFAULT_MILLISECOND_FORMAT = 'szzz"ms"';
+-
+-procedure Register;
+-
+ implementation
+ 
+ uses
+@@ -182,14 +179,6 @@ type
+     function StartValue(AValue: TDateTime): TDateTime;
+   end;
+ 
+-procedure Register;
+-begin
+-  RegisterComponents(
+-    CHART_COMPONENT_IDE_PAGE, [
+-      TIntervalChartSource, TDateTimeIntervalChartSource
+-    ]);
+-end;
+-
+ function SafeRound(AValue: Double): Double; inline;
+ begin
+   Result := Int(AValue * 1e9) / 1e9;
+diff --git a/src/talegend.pas b/src/talegend.pas
+index 64ca3f4..a6205a0 100644
+--- a/src/talegend.pas
++++ b/src/talegend.pas
+@@ -9,12 +9,12 @@
+ }
+ unit TALegend;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+ uses
+-  Classes, Contnrs, FPCanvas, Graphics, SysUtils,
++  Classes, Contnrs, Vcl.Graphics, SysUtils,
+   TAChartUtils, TADrawUtils, TATypes;
+ 
+ const
+@@ -30,7 +30,7 @@ type
+   TLegendItem = class
+   strict private
+     FColor: TColor;
+-    FFont: TFont;
++    FFont: TChartFont;
+     FGroupIndex: Integer;
+     FOrder: Integer;
+     FOwner: TIndexedComponent;
+@@ -40,10 +40,10 @@ type
+     constructor Create(const AText: String; AColor: TColor = clTAColor);
+     procedure Draw(ADrawer: IChartDrawer; const ARect: TRect); virtual;
+     function HasSymbol: Boolean; virtual;
+-    procedure UpdateFont(ADrawer: IChartDrawer; var APrevFont: TFont);
++    procedure UpdateFont(ADrawer: IChartDrawer; var APrevFont: TChartFont);
+   public
+     property Color: TColor read FColor write FColor;
+-    property Font: TFont read FFont write FFont;
++    property Font: TChartFont read FFont write FFont;
+     property GroupIndex: Integer read FGroupIndex write FGroupIndex;
+     property Order: Integer read FOrder write FOrder;
+     property Owner: TIndexedComponent read FOwner write FOwner;
+@@ -80,9 +80,9 @@ type
+ 
+   TLegendItemLine = class(TLegendItem)
+   strict protected
+-    FPen: TFPCustomPen;
++    FPen: TPen;
+   public
+-    constructor Create(APen: TFPCustomPen; const AText: String);
++    constructor Create(APen: TPen; const AText: String);
+     procedure Draw(ADrawer: IChartDrawer; const ARect: TRect); override;
+   end;
+ 
+@@ -118,9 +118,9 @@ type
+ 
+   TLegendItemBrushRect = class(TLegendItem)
+   strict private
+-    FBrush: TFPCustomBrush;
++    FBrush: TBrush;
+   public
+-    constructor Create(ABrush: TFPCustomBrush; const AText: String);
++    constructor Create(ABrush: TBrush; const AText: String);
+     procedure Draw(ADrawer: IChartDrawer; const ARect: TRect); override;
+   end;
+ 
+@@ -128,9 +128,9 @@ type
+ 
+   TLegendItemBrushPenRect = class(TLegendItemBrushRect)
+   strict private
+-    FPen: TFPCustomPen;
++    FPen: TPen;
+   public
+-    constructor Create(ABrush: TFPCustomBrush; APen: TFPCustomPen; const AText: String);
++    constructor Create(ABrush: TBrush; APen: TPen; const AText: String);
+     procedure Draw(ADrawer: IChartDrawer; const ARect: TRect); override;
+   end;
+ 
+@@ -154,7 +154,7 @@ type
+ 
+   TChartLegendBrush = class(TBrush)
+   published
+-    constructor Create; override;
++    constructor Create;
+     property Color default clDefault;
+   end;
+ 
+@@ -190,11 +190,11 @@ type
+     FColumnCount: TLegendColumnCount;
+     FFixedItemWidth: Cardinal;
+     FFixedItemHeight: Cardinal;
+-    FFont: TFont;
++    FFont: TChartFont;
+     FFrame: TChartPen;
+     FGridHorizontal: TChartLegendGridPen;
+     FGridVertical: TChartLegendGridPen;
+-    FGroupFont: TFont;
++    FGroupFont: TChartFont;
+     FGroupTitles: TStrings;
+     FInverted: Boolean;
+     FItemFillOrder: TLegendItemFillOrder;
+@@ -218,11 +218,11 @@ type
+     procedure SetColumnCount(AValue: TLegendColumnCount);
+     procedure SetFixedItemWidth(AValue: Cardinal);
+     procedure SetFixedItemHeight(AValue: Cardinal);
+-    procedure SetFont(AValue: TFont);
++    procedure SetFont(AValue: TChartFont);
+     procedure SetFrame(AValue: TChartPen);
+     procedure SetGridHorizontal(AValue: TChartLegendGridPen);
+     procedure SetGridVertical(AValue: TChartLegendGridPen);
+-    procedure SetGroupFont(AValue: TFont);
++    procedure SetGroupFont(AValue: TChartFont);
+     procedure SetGroupTitles(AValue: TStrings);
+     procedure SetInverted(AValue: Boolean);
+     procedure SetItemFillOrder(AValue: TLegendItemFillOrder);
+@@ -258,13 +258,13 @@ type
+       read FFixedItemWidth write SetFixedItemWidth default 0;
+     property FixedItemHeight: Cardinal
+       read FFixedItemHeight write SetFixedItemHeight default 0;
+-    property Font: TFont read FFont write SetFont;
++    property Font: TChartFont read FFont write SetFont;
+     property Frame: TChartPen read FFrame write SetFrame;
+     property GridHorizontal: TChartLegendGridPen
+       read FGridHorizontal write SetGridHorizontal;
+     property GridVertical: TChartLegendGridPen
+       read FGridVertical write SetGridVertical;
+-    property GroupFont: TFont read FGroupFont write SetGroupFont;
++    property GroupFont: TChartFont read FGroupFont write SetGroupFont;
+     property GroupTitles: TStrings read FGroupTitles write SetGroupTitles;
+     property Inverted: Boolean read FInverted write SetInverted default false;
+     property ItemFillOrder: TLegendItemFillOrder
+@@ -339,7 +339,7 @@ type
+ implementation
+ 
+ uses
+-  Math, PropEdits, Types, LResources, LazMethodList,
++  Math, Types,
+   TADrawerCanvas, TAGeometry;
+ 
+ const
+@@ -432,7 +432,7 @@ begin
+   Result := true;
+ end;
+ 
+-procedure TLegendItem.UpdateFont(ADrawer: IChartDrawer; var APrevFont: TFont);
++procedure TLegendItem.UpdateFont(ADrawer: IChartDrawer; var APrevFont: TChartFont);
+ begin
+   if APrevFont = Font then exit;
+   ADrawer.Font := Font;
+@@ -481,7 +481,7 @@ end;
+ 
+ { TLegendItemLine }
+ 
+-constructor TLegendItemLine.Create(APen: TFPCustomPen; const AText: String);
++constructor TLegendItemLine.Create(APen: TPen; const AText: String);
+ begin
+   inherited Create(AText);
+   FPen := APen;
+@@ -557,7 +557,7 @@ end;
+ { TLegendItemBrushRect }
+ 
+ constructor TLegendItemBrushRect.Create(
+-  ABrush: TFPCustomBrush; const AText: String);
++  ABrush: TBrush; const AText: String);
+ begin
+   inherited Create(AText);
+   FBrush := ABrush;
+@@ -579,7 +579,7 @@ end;
+ { TLegendItemBrushPenRect }
+ 
+ constructor TLegendItemBrushPenRect.Create(
+-  ABrush: TFPCustomBrush; APen: TFPCustomPen; const AText: String);
++  ABrush: TBrush; APen: TPen; const AText: String);
+ begin
+   inherited Create(ABrush, AText);
+   FPen := APen;
+@@ -657,11 +657,11 @@ begin
+   FUseSidebar := true;
+   Visible := false;
+ 
+-  InitHelper(FBackgroundBrush, TChartLegendBrush);
+-  InitHelper(FFont, TFont);
+-  InitHelper(FFrame, TChartPen);
+-  InitHelper(FGroupFont, TFont);
+-  InitHelper(FSymbolFrame, TChartPen);
++  InitHelper(FBackgroundBrush, TChartLegendBrush.Create);
++  InitHelper(FFont, TChartFont.Create);
++  InitHelper(FFrame, TChartPen.Create);
++  InitHelper(FGroupFont, TChartFont.Create);
++  InitHelper(FSymbolFrame, TChartPen.Create);
+ end;
+ 
+ destructor TChartLegend.Destroy;
+@@ -685,7 +685,7 @@ var
+   procedure DrawItems;
+   var
+     i, x, y: Integer;
+-    prevFont: TFont = nil;
++    prevFont: TChartFont = nil;
+     r: TRect;
+     isRTL: Boolean;
+     space, symwid: Integer;
+@@ -792,7 +792,7 @@ function TChartLegend.ItemClicked(ADrawer: IChartDrawer; APoint: TPoint;
+   AItems: TChartLegendItems): Integer;
+ var
+   i, x, y, w: Integer;
+-  prevFont: TFont = nil;
++  prevFont: TChartFont = nil;
+   r: TRect;
+   isRTL: Boolean;
+   space, symwid: Integer;
+@@ -849,7 +849,7 @@ function TChartLegend.MeasureItem(
+   ADrawer: IChartDrawer; AItems: TChartLegendItems): TPoint;
+ var
+   p: TPoint;
+-  prevFont: TFont = nil;
++  prevFont: TChartFont = nil;
+   li: TLegendItem;
+ begin
+   Result := Point(0, 0);
+@@ -997,7 +997,7 @@ begin
+   StyleChanged(Self);
+ end;
+ 
+-procedure TChartLegend.SetFont(AValue: TFont);
++procedure TChartLegend.SetFont(AValue: TChartFont);
+ begin
+   FFont.Assign(AValue);
+   StyleChanged(Self);
+@@ -1023,7 +1023,7 @@ begin
+   StyleChanged(Self);
+ end;
+ 
+-procedure TChartLegend.SetGroupFont(AValue: TFont);
++procedure TChartLegend.SetGroupFont(AValue: TChartFont);
+ begin
+   FGroupFont.Assign(AValue);
+   StyleChanged(Self);
+@@ -1239,15 +1239,5 @@ begin
+   StyleChanged(Self);
+ end;
+ 
+-procedure SkipObsoleteProperties;
+-const
+-  MARGIN_NOTE = 'Obsolete, use Legend.MarginX instead';
+-begin
+-  RegisterPropertyToSkip(TChartLegend, 'Margin', MARGIN_NOTE, '');
+-end;
+-
+-initialization
+-  SkipObsoleteProperties;
+-
+ end.
+ 
+diff --git a/src/talegendpanel.pas b/src/talegendpanel.pas
+index be57822..45baf90 100644
+--- a/src/talegendpanel.pas
++++ b/src/talegendpanel.pas
+@@ -9,12 +9,12 @@
+ }
+ unit TALegendPanel;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+ uses
+-  Classes, Controls, TAChartUtils, TAGraph;
++  Classes, Vcl.Controls, TAChartUtils, TAGraph;
+ 
+ type
+ 
+@@ -35,22 +35,14 @@ type
+   published
+     property Align;
+     property Anchors;
+-    property BorderSpacing;
++    property Padding;
+     property Visible;
+   end;
+-
+-procedure Register;
+-
+ implementation
+ 
+ uses
+   SysUtils;
+ 
+-procedure Register;
+-begin
+-  RegisterComponents(CHART_COMPONENT_IDE_PAGE, [TChartLegendPanel]);
+-end;
+-
+ { TChartLegendPanel }
+ 
+ procedure TChartLegendPanel.ChartChanged(ASender: TObject);
+diff --git a/src/talinepatterns.pas b/src/talinepatterns.pas
+index 8254471..0d1581e 100644
+--- a/src/talinepatterns.pas
++++ b/src/talinepatterns.pas
+@@ -1,18 +1,18 @@
+ unit TALinePatterns;
+ 
+-{$mode ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+ uses
+-  Classes, SysUtils, fpImage, fpCanvas;
++  Classes, SysUtils, Vcl.Graphics;
+ 
+ type
+   TLinePattern = array of LongWord;  // even index = length of line, odd = length of space
+ 
+   TLinePatternPainter = class
+   private
+-    FPenStyle: TFPPenStyle;
++    FPenStyle: TPenStyle;
+     FPenWidth: Integer;
+     FPattern: TLinePattern;
+     FElementIndex: Integer;
+@@ -24,10 +24,10 @@ type
+     procedure DoMoveTo(X, Y: Integer); virtual; abstract;
+     procedure NextPatternElement;
+     function PatternPoint(P1, P2: TPoint; AFraction: Double): TPoint;
+-    procedure SetPenStyle(AValue: TFPPenStyle); virtual;
++    procedure SetPenStyle(AValue: TPenStyle); virtual;
+     procedure SetPenWidth(AValue: Integer); virtual;
+-    procedure PreparePattern(APenStyle: TFPPenStyle; APenWidth: Integer);
+-    property PenStyle: TFPPenStyle read FPenStyle write SetPenStyle;
++    procedure PreparePattern(APenStyle: TPenStyle; APenWidth: Integer);
++    property PenStyle: TPenStyle read FPenStyle write SetPenStyle;
+     property PenWidth: Integer read FPenWidth write SetPenWidth;
+   public
+     constructor Create;
+@@ -40,9 +40,8 @@ type
+     procedure MoveTo(X, Y: Integer);
+     procedure PolyLine(const APoints: Array of TPoint);
+     procedure Polyline(const APoints: array of TPoint; AStartIndex, ANumPts: Integer);
+-    procedure Prepare(APenStyle: TFPPenStyle; APenWidth: Integer);
++    procedure Prepare(APenStyle: TPenStyle; APenWidth: Integer);
+     procedure ResetPattern;
+-    procedure SetPattern(const APattern: TLinePattern);
+   end;
+ 
+ implementation
+@@ -188,7 +187,7 @@ begin
+     LineTo(APoints[i].X, APoints[i].Y);
+ end;
+ 
+-procedure TLinePatternPainter.Prepare(APenStyle: TFPPenStyle;
++procedure TLinePatternPainter.Prepare(APenStyle: TPenStyle;
+   APenWidth: Integer);
+ begin
+   FPenWidth := APenWidth;
+@@ -198,7 +197,7 @@ end;
+ 
+ { Note: Dots in the pattern should be given a length 1 because then it is not
+   scaled by the multiplier. }
+-procedure TLinePatternPainter.PreparePattern(APenStyle: TFPPenStyle;
++procedure TLinePatternPainter.PreparePattern(APenStyle: TPenStyle;
+   APenWidth: Integer);
+ const
+   DASH_PATTERN: array[0..1] of LongWord = (12, 6);
+@@ -231,8 +230,6 @@ begin
+         SetLength(FPattern, Length(DASH_DOT_DOT_PATTERN));
+         Move(DASH_DOT_DOT_PATTERN, FPattern[0], SizeOf(DASH_DOT_DOT_PATTERN));
+       end;
+-    psPattern:
+-      ;
+   end;
+ 
+   // Adjust pattern lengths to pen width
+@@ -259,15 +256,7 @@ begin
+   PreparePattern(FPenStyle, FPenWidth);
+ end;
+ 
+-procedure TLinePatternPainter.SetPattern(const APattern: TLinePattern);
+-begin
+-  SetLength(FPattern, Length(APattern));
+-  Move(APattern[0], FPattern[0], Length(APattern) * SizeOf(LongWord));
+-  FPenStyle := psPattern;
+-  ResetPattern;
+-end;
+-
+-procedure TLinePatternPainter.SetPenStyle(AValue: TFPPenStyle);
++procedure TLinePatternPainter.SetPenStyle(AValue: TPenStyle);
+ begin
+   FPenStyle := AValue;
+   ResetPattern;
+diff --git a/src/tamath.pas b/src/tamath.pas
+index a9c2366..4d114d0 100644
+--- a/src/tamath.pas
++++ b/src/tamath.pas
+@@ -9,7 +9,7 @@
+ }
+ unit TAMath;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+diff --git a/src/tamultiseries.pas b/src/tamultiseries.pas
+index 13aa228..e13d01f 100644
+--- a/src/tamultiseries.pas
++++ b/src/tamultiseries.pas
+@@ -15,13 +15,13 @@
+ 
+ unit TAMultiSeries;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ 
+ interface
+ 
+ uses
+-  Classes, Graphics,
++  Classes, Vcl.Graphics,
+   TAChartUtils, TATypes, TACustomSource, TACustomSeries, TADrawUtils, TALegend;
+ 
+ const
+@@ -396,8 +396,7 @@ type
+ 
+ implementation
+ 
+-uses
+-  FPCanvas, Math, SysUtils, Types,
++uses Math, SysUtils, Types,
+   TAChartStrConsts, TAGeometry, TAGraph, TAMath;
+ 
+ type
+@@ -438,7 +437,7 @@ type
+ 
+ constructor TLegendItemOHLCLine.Create(ASeries: TOpenHighLowCloseSeries; const AText: String);
+ var
+-  pen: TFPCustomPen;
++  pen: TPen;
+ begin
+   case ASeries.Mode of
+     mOHLC        : pen := ASeries.LinePen;
+@@ -1888,15 +1887,6 @@ procedure TOpenHighLowCloseSeries.Draw(ADrawer: IChartDrawer);
+     end;
+   end;
+ 
+-  procedure DoEndCap(APen: TPen; AEndCap: TPenEndCap);
+-  begin
+-    // Unfortunately the drawer does not expose the pen's EndCap --> we must
+-    // modify the pen directly. Avoid infinite drawing loop here!
+-    ParentChart.DisableRedrawing;
+-    APen.EndCap := AEndCap;
+-    ParentChart.EnableRedrawing;
+-  end;
+-
+   procedure DrawOHLC(x, yopen, yhigh, ylow, yclose, tw: Double);
+   begin
+     DoLine(x, yhigh, x, ylow);
+@@ -1911,7 +1901,6 @@ procedure TOpenHighLowCloseSeries.Draw(ADrawer: IChartDrawer);
+     linePos, boxWidth: Integer;
+     linePenIdx: Integer;
+     savedBorderColor: TChartColor;
+-    savedEndCap: TPenEndCap;
+     r: TRect;
+   begin
+     savedBorderColor := ADrawer.GetPenColor;
+@@ -1945,10 +1934,6 @@ procedure TOpenHighLowCloseSeries.Draw(ADrawer: IChartDrawer);
+     else
+       // ... otherwise dedicated pen
+       linePenIdx := 2;
+-    savedEndCap := FPen[TOHLCPenKind(linePenIdx)].EndCap;
+-    if FBrush[TOHLCBrushKind(ABrushIdx)].Style <> bsSolid then
+-      // Avoid range line's endcap protruding into non-solid-filled box
+-      DoEndCap(FPen[TOHLCPenKind(linePenIdx)], pecFlat);
+     ADrawer.Pen := FPen[TOHLCPenKind(linePenIdx)];
+     if yOpen > yClose then
+     begin
+@@ -1963,7 +1948,6 @@ procedure TOpenHighLowCloseSeries.Draw(ADrawer: IChartDrawer);
+       if yopen <> ylow then
+         ADrawer.Line(ptOpenBase, ptLow);
+     end;
+-    DoEndCap(FPen[TOHLCPenKind(linePenIdx)], savedEndCap);
+ 
+     // Adjust bar width so that range line is centered independent of pen width
+     if odd(ADrawer.GetPenWidth) then
+@@ -2194,10 +2178,6 @@ function TOpenHighLowCloseSeries.IsPenStored(AIndex: TOHLCPenKind): Boolean;
+ begin
+   Result := not (
+     (FPen[AIndex].Color = OHLC_PEN_COLORS[AIndex]) and
+-    FPen[AIndex].Cosmetic and
+-    (FPen[AIndex].EndCap = pecRound) and
+-    (FPen[AIndex].JoinStyle = pjsRound) and
+-    (FPen[AIndex].Mode = pmCopy) and
+     (FPen[AIndex].Style = psSolid) and
+     (FPen[AIndex].Width = 1)
+   );
+diff --git a/src/tapolygonseries.pas b/src/tapolygonseries.pas
+index 8597a7f..b76c1df 100644
+--- a/src/tapolygonseries.pas
++++ b/src/tapolygonseries.pas
+@@ -1,12 +1,12 @@
+ unit TAPolygonSeries;
+ 
+-{$mode objfpc}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+ uses
+-  Classes, SysUtils, Graphics,
+-  TAChartUtils, TADrawUtils, TACustomSeries, TALegend;
++  Classes, SysUtils, Vcl.Graphics,
++  TAChartUtils, TADrawUtils, TACustomSeries, TALegend, TATypes;
+ 
+ type
+   TPolygonSeries = class(TBasicPointSeries)
+diff --git a/src/taradialseries.pas b/src/taradialseries.pas
+index 25bb8bc..5c9c9cc 100644
+--- a/src/taradialseries.pas
++++ b/src/taradialseries.pas
+@@ -11,12 +11,12 @@
+ 
+ unit TARadialSeries;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+ uses
+-  Classes, Graphics, SysUtils, Types,
++  Classes, Vcl.Graphics, SysUtils, Types,
+   TAChartUtils, TATypes, TAMath, TACustomSeries, TADrawUtils, TALegend, TAStyles;
+ 
+ type
+@@ -220,7 +220,7 @@ type
+ implementation
+ 
+ uses
+-  Math, LazMethodList,
++  Math,
+   TAChartStrConsts, TACustomSource, TAGeometry, TAGraph;
+ 
+ const
+diff --git a/src/taseries.pas b/src/taseries.pas
+index 5ee462c..73cc04f 100644
+--- a/src/taseries.pas
++++ b/src/taseries.pas
+@@ -18,13 +18,13 @@
+ 
+ unit TASeries;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ 
+ interface
+ 
+ uses
+-  Classes, Graphics, Types,
++  Classes, Vcl.Graphics, Types,
+   TAChartUtils, TADrawUtils, TACustomSeries, TALegend, TARadialSeries, TATypes,
+   TAChartAxis;
+ 
+@@ -409,8 +409,7 @@ type
+ 
+ implementation
+ 
+-uses
+-  GraphType, IntfGraphics, LResources, LazMethodList, Math, PropEdits, SysUtils,
++uses Math, SysUtils,
+   TAChartStrConsts, TADrawerCanvas, TAGeometry, TACustomSource, TAGraph,
+   TAMath, TAStyles;
+ 
+@@ -510,33 +509,10 @@ var
+   breaks: TIntegerDynArray;
+   breakCount: Integer = 0;
+ 
+-  // Drawing long polylines with wide pen is very inefficient on Windows and GTK.
+-  // On Windows it is so bad that trying to draw polyline with 50000 points
+-  // will cause hard freeze of entire OS. (!)
+-  // Also, Windows refuses to draw any polyline with number of points
+-  // above approximately one million.
+-  // So, split long polylines into segments.
++  // The original splits long lines for Windows and GTK. macOS does not need that.
+   function PolylineIsTooLong: Boolean; inline;
+-  // There is a trade-off between the call overhead for short serment and
+-  // the above-mentioned inefficiency for long ones.
+-  // First value was selected by some experiments as "optimal enough" for
+-  // both affected platforms.
+-  {$IF defined(LCLWIN32) or defined(LCLGTK2)}
+-  const
+-    MAX_LENGTH: array [Boolean] of Integer = (50000, 1000000);
+-  {$ENDIF}
+   begin
+-    {$IF defined(LCLWIN32)}
+-    Result :=
+-      (breakCount > 0) and
+-      (pointCount - breaks[breakCount - 1] > MAX_LENGTH[LinePen.Width = 1]);
+-    {$ELSEIF defined(LCLGTK2)}
+-    Result :=
+-      (LinePen.Width > 1) and (breakCount > 0) and
+-      (pointCount - breaks[breakCount - 1] > MAX_LENGTH[false]);
+-    {$ELSE}
+     Result := false;
+-    {$ENDIF}
+   end;
+ 
+   procedure PushPoint(const APoint: TPoint); inline;
+@@ -995,38 +971,15 @@ end;
+ 
+ procedure TManhattanSeries.Draw(ADrawer: IChartDrawer);
+ var
+-  img: TLazIntfImage;
++  img: TChartImage;
+   topLeft, pt: TPoint;
+   i, cnt: Integer;
+   ext: TDoubleRect;
+-  rawImage: TRawImage;
+   r: TRect;
+ 
+-  { Workaround for issue #38759:
+-    In TColor, the byte layout is - from low to high - "rgba". The rawimage
+-    data block however must have the byte order "bgra". Therefore, we must
+-    exchange r and b to avoid false colors.
+-    Note: It does not work out to init the rawimage by Init_BPP32_R8G8B8A8_BIO_TTB
+-    (rather than by Init_BPP32_B8G8R8A8_BIO_TTB) - no idea why... }
+-  function FixColor(AColor: TChartColor): Cardinal; inline;
+-  type
+-    TQuad = packed array[0..3] of byte;
+-  var
+-    quad: TQuad absolute AColor;
+-  begin
+-    {$IFDEF LCLGTK3}
+-    Result := AColor or $FF000000;   // $FF -> Opacity
+-    {$ELSE}
+-    TQuad(Result)[0] := quad[2];
+-    TQuad(Result)[1] := quad[1];
+-    TQuad(Result)[2] := quad[0];
+-    TQuad(Result)[3] := $FF;     // Opacity
+-    {$ENDIF}
+-  end;
+-
+   procedure PutPixel(const APoint: TPoint; AColor: TChartColor);
+   begin
+-    PCardinal(rawImage.Data)[APoint.Y * r.Right + APoint.X] := FixColor(ColorDef(AColor, SeriesColor));
++    img.PutColor(APoint.X, APoint.Y, ColorDef(AColor, SeriesColor));
+     cnt += 1;
+   end;
+ 
+@@ -1045,7 +998,7 @@ begin
+   r := BoundsSize(0, 0, ParentChart.ClipRect.BottomRight - topLeft);
+ 
+   cnt := 0;
+-  img := CreateLazIntfImage(rawImage, r.BottomRight);
++  img := TChartImage.Create(r.BottomRight);
+   try
+     // AxisToGraph is slow, so split loop to optimize non-transformed case.
+     if (AxisIndexX = -1) and (AxisIndexY = -1) then
+@@ -2574,18 +2527,6 @@ begin
+   UpdateParentChart;
+ end;
+ 
+-procedure SkipObsoleteProperties;
+-const
+-  STAIRS_NOTE = 'Obsolete, use ConnectType instead';
+-  DRAWPOINTER_NOTE = 'Obsolete, use OnCustomDrawPointer instead';
+-begin
+-  RegisterPropertyEditor(
+-    TypeInfo(TChartAxisIndex), TConstantLine, 'AxisIndexX', THiddenPropertyEditor);
+-  RegisterPropertyToSkip(TAreaSeries, 'Stairs', STAIRS_NOTE, '');
+-  RegisterPropertyToSkip(TAreaSeries, 'InvertedStairs', STAIRS_NOTE, '');
+-  RegisterPropertyToSkip(TLineSeries, 'OnDrawPointer', DRAWPOINTER_NOTE, '');
+-end;
+-
+ initialization
+   RegisterSeriesClass(TLineSeries, @rsLineSeries);
+   RegisterSeriesClass(TAreaSeries, @rsAreaSeries);
+@@ -2595,6 +2536,5 @@ initialization
+   RegisterSeriesClass(TConstantLine, @rsConstantLine);
+   RegisterSeriesClass(TManhattanSeries, @rsManhattanPlotSeries);
+ //  {$WARNINGS OFF}RegisterSeriesClass(TLine, nil);{$WARNINGS ON}
+-  SkipObsoleteProperties;
+ 
+ end.
+diff --git a/src/tasources.pas b/src/tasources.pas
+index 5387024..8ae870b 100644
+--- a/src/tasources.pas
++++ b/src/tasources.pas
+@@ -11,7 +11,7 @@
+ 
+ unit TASources;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+@@ -298,13 +298,10 @@ type
+       read FPercentage write SetPercentage default false;
+     property ReorderYList: String read FReorderYList write SetReorderYList;
+   end;
+-
+-procedure Register;
+-
+ implementation
+ 
+ uses
+-  Math, StrUtils, SysUtils, LazMethodList, TAMath, TAChartStrConsts;
++  Math, StrUtils, SysUtils, TAMath, TAChartStrConsts;
+ 
+ type
+   TCustomChartSourceAccess = class(TCustomChartSource);
+@@ -333,15 +330,6 @@ type
+     procedure Insert(Index: Integer; const S: String); override;
+   end;
+ 
+-procedure Register;
+-begin
+-  RegisterComponents(
+-    CHART_COMPONENT_IDE_PAGE, [
+-      TListChartSource, TSortedChartSource, TRandomChartSource,
+-      TUserDefinedChartSource, TCalculatedChartSource
+-    ]);
+-end;
+-
+ { TListChartSourceStrings }
+ 
+ procedure TListChartSourceStrings.Assign(Source: TPersistent);
+diff --git a/src/tastyles.pas b/src/tastyles.pas
+index 42e860b..78db13a 100644
+--- a/src/tastyles.pas
++++ b/src/tastyles.pas
+@@ -10,12 +10,12 @@
+ }
+ unit TAStyles;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+ uses
+-  Classes, Graphics, SysUtils, TATypes, TAChartUtils, TADrawUtils;
++  Classes, Vcl.Graphics, SysUtils, TATypes, TAChartUtils, TADrawUtils;
+ 
+ type
+   TChartStyle = class;
+@@ -36,7 +36,7 @@ type
+     FBrush: TBrush;
+     FPen: TPen;
+     FPointer: TSeriesPointer;
+-    FFont: TFont;
++    FFont: TChartFont;
+     FRepeatCount: Cardinal;
+     FText: String;
+     FUseBrush: Boolean;
+@@ -44,7 +44,7 @@ type
+     FUsePointer: Boolean;
+     FUseFont: Boolean;
+     procedure SetBrush(AValue: TBrush);
+-    procedure SetFont(AValue: TFont);
++    procedure SetFont(AValue: TChartFont);
+     procedure SetPen(AValue: TPen);
+     procedure SetPointer(AValue: TSeriesPointer);
+     procedure SetRepeatCount(AValue: Cardinal);
+@@ -64,7 +64,7 @@ type
+     procedure Assign(Source: TPersistent); override;
+   published
+     property Brush: TBrush read FBrush write SetBrush;
+-    property Font: TFont read FFont write SetFont;
++    property Font: TChartFont read FFont write SetFont;
+     property Pen: TPen read FPen write SetPen;
+     property Pointer: TSeriesPointer read FPointer write SetPointer;
+     property RepeatCount: Cardinal read FRepeatCount write SetRepeatCount default 1;
+@@ -123,16 +123,8 @@ type
+     property OnAddStyleToLegend: TAddStyleToLegendEvent
+       read FOnAddStyleToLegend write FOnAddStyleToLegend;
+   end;
+-
+-procedure Register;
+-
+ implementation
+ 
+-procedure Register;
+-begin
+-  RegisterComponents(CHART_COMPONENT_IDE_PAGE, [TChartStyles]);
+-end;
+-
+ { TChartStylePointer }
+ 
+ procedure TChartStylePointer.StyleChanged(Sender: TObject);
+@@ -182,7 +174,7 @@ begin
+   inherited Create(ACollection);
+   FBrush := TBrush.Create;
+   FBrush.OnChange := @StyleChanged;
+-  FFont := TFont.Create;
++  FFont := TChartFont.Create;
+   FFont.OnChange := @StyleChanged;
+   FPen := TPen.Create;
+   FPen.OnChange := @StyleChanged;
+@@ -215,7 +207,7 @@ begin
+   FBrush := AValue;
+ end;
+ 
+-procedure TChartStyle.SetFont(AValue: TFont);
++procedure TChartStyle.SetFont(AValue: TChartFont);
+ begin
+   if FFont = AValue then exit;
+   FFont := AValue;
+diff --git a/src/tatextelements.pas b/src/tatextelements.pas
+index 9fb89de..0cd475f 100644
+--- a/src/tatextelements.pas
++++ b/src/tatextelements.pas
+@@ -10,12 +10,12 @@
+ }
+ unit TATextElements;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+ uses
+-  Classes, Graphics, Types, LazMethodList,
++  Classes, Vcl.Graphics, Types,
+   TAChartUtils, TADrawUtils, TATypes,
+ 
+   // Workaround for issue #22850.
+@@ -84,7 +84,7 @@ type
+     function GetFrame: TChartPen; virtual; abstract;
+     function GetLabelAngle: Double; virtual;
+     function GetLabelBrush: TBrush; virtual; abstract;
+-    function GetLabelFont: TFont; virtual; abstract;
++    function GetLabelFont: TChartFont; virtual; abstract;
+     function GetLinkPen: TChartPen; virtual;
+     property RotationCenter: TChartTextRotationCenter
+       read FRotationCenter write SetRotationCenter default rcCenter;
+@@ -132,7 +132,7 @@ type
+ 
+   TChartTitleBrush = class(TBrush)
+   public
+-    constructor Create; override;
++    constructor Create;
+   published
+     property Color default clDefault;
+   end;
+@@ -145,7 +145,7 @@ type
+     FAnchorDistance: Integer;
+     FBrush: TBrush;
+     FCenter: TPoint;
+-    FFont: TFont;
++    FFont: TChartFont;
+     FFullWidth: Boolean;
+     FFrame: TChartTitleFramePen;
+     FMargin: TChartDistance;
+@@ -159,7 +159,7 @@ type
+     procedure SetAnchor(AValue: TChartTextAnchor);
+     procedure SetAnchorDistance(AValue: Integer);
+     procedure SetBrush(AValue: TBrush);
+-    procedure SetFont(AValue: TFont);
++    procedure SetFont(AValue: TChartFont);
+     procedure SetFrame(AValue: TChartTitleFramePen);
+     procedure SetFullWidth(AValue: Boolean);
+     procedure SetMargin(AValue: TChartDistance);
+@@ -171,7 +171,7 @@ type
+       const ATextSize: TPoint): TRect; override;
+     function GetFrame: TChartPen; override;
+     function GetLabelBrush: TBrush; override;
+-    function GetLabelFont: TFont; override;
++    function GetLabelFont: TChartFont; override;
+   public
+     constructor Create(AOwner: TCustomChart);
+     destructor Destroy; override;
+@@ -187,7 +187,7 @@ type
+     property Anchor: TChartTextAnchor read FAnchor write SetAnchor default ctaCenter; // Is ignored when FullWidth=true
+     property AnchorDistance: Integer read FAnchorDistance write SetAnchorDistance default DEF_ANCHOR_DISTANCE;
+     property Brush: TBrush read FBrush write SetBrush;
+-    property Font: TFont read FFont write SetFont;
++    property Font: TChartFont read FFont write SetFont;
+     property Frame: TChartTitleFramePen read FFrame write SetFrame;
+     property FullWidth: Boolean read FFullWidth write SetFullWidth default false; deprecated 'Use Anchor instead'; // to be removed in v5.99
+     property Margin: TChartDistance
+@@ -227,7 +227,7 @@ type
+     procedure SetFormat(AValue: String);
+     procedure SetFrame(AValue: _TFramePen);
+     procedure SetLabelBrush(AValue: _TLabelBrush);
+-    procedure SetLabelFont(AValue: TFont);
++    procedure SetLabelFont(AValue: TChartFont);
+     procedure SetLinkDistance(AValue: Integer);
+     procedure SetLinkPen(AValue: _TLinkPen);
+     procedure SetStyle(AValue: TSeriesMarksStyle);
+@@ -236,7 +236,7 @@ type
+     FDistance: TChartDistance;
+     FFormat: String;
+     FLabelBrush: _TLabelBrush;
+-    FLabelFont: TFont;
++    FLabelFont: TChartFont;
+     FLinkPen: _TLinkPen;
+     FStyle: TSeriesMarksStyle;
+   strict protected
+@@ -246,7 +246,7 @@ type
+     function GetFrame: TChartPen; override;
+     function GetLabelAngle: Double; override;
+     function GetLabelBrush: TBrush; override;
+-    function GetLabelFont: TFont; override;
++    function GetLabelFont: TChartFont; override;
+     function GetLinkPen: TChartPen; override;
+   public
+     constructor Create(AOwner: TCustomChart);
+@@ -278,7 +278,7 @@ type
+     // Distance between labelled object and label.
+     property Clipped;
+     property Distance: TChartDistance read FDistance write SetDistance;
+-    property LabelFont: TFont read FLabelFont write SetLabelFont;
++    property LabelFont: TChartFont read FLabelFont write SetLabelFont;
+     property OnGetShape;
+     property Shape;
+     property Visible default true;
+@@ -669,10 +669,10 @@ begin
+   FAlignment := taCenter;
+   FAnchor := ctaCenter;
+   FAnchorDistance := DEF_ANCHOR_DISTANCE;
+-  InitHelper(FBrush, TChartTitleBrush);
+-  InitHelper(FFont, TFont);
++  InitHelper(FBrush, TChartTitleBrush.Create);
++  InitHelper(FFont, TChartFont.Create);
+   FFont.Color := clDefault;
+-  InitHelper(FFrame, TChartTitleFramePen);
++  InitHelper(FFrame, TChartTitleFramePen.Create);
+   FMargin := DEF_MARGIN;
+   FText := TStringList.Create;
+   TStringList(FText).OnChange := @StyleChanged;
+@@ -746,7 +746,7 @@ begin
+   Result := Brush;
+ end;
+ 
+-function TChartTitle.GetLabelFont: TFont;
++function TChartTitle.GetLabelFont: TChartFont;
+ begin
+   Result := Font;
+ end;
+@@ -819,7 +819,7 @@ begin
+   StyleChanged(Self);
+ end;
+ 
+-procedure TChartTitle.SetFont(AValue: TFont);
++procedure TChartTitle.SetFont(AValue: TChartFont);
+ begin
+   FFont.Assign(AValue);
+   StyleChanged(Self);
+@@ -929,10 +929,10 @@ begin
+   inherited Create(AOwner);
+   FArrow := TChartArrow.Create(AOwner);
+   FAutoMargins := true;
+-  InitHelper(FFrame, _TFramePen);
+-  InitHelper(FLabelBrush, _TLabelBrush);
+-  InitHelper(FLabelFont, TFont);
+-  InitHelper(FLinkPen, _TLinkPen);
++  InitHelper(FFrame, _TFramePen.Create);
++  InitHelper(FLabelBrush, _TLabelBrush.Create);
++  InitHelper(FLabelFont, TChartFont.Create);
++  InitHelper(FLinkPen, _TLinkPen.Create);
+   FStyle := smsNone;
+   FVisible := true;
+ end;
+@@ -987,7 +987,7 @@ begin
+   Result := LabelBrush;
+ end;
+ 
+-function TGenericChartMarks.GetLabelFont: TFont;
++function TGenericChartMarks.GetLabelFont: TChartFont;
+ begin
+   Result := LabelFont;
+ end;
+@@ -1068,7 +1068,7 @@ begin
+   StyleChanged(Self);
+ end;
+ 
+-procedure TGenericChartMarks.SetLabelFont(AValue: TFont);
++procedure TGenericChartMarks.SetLabelFont(AValue: TChartFont);
+ begin
+   if FLabelFont = AValue then exit;
+   FLabelFont.Assign(AValue);
+diff --git a/src/tatools.pas b/src/tatools.pas
+index 1ab5d56..e0f2150 100644
+--- a/src/tatools.pas
++++ b/src/tatools.pas
+@@ -11,18 +11,16 @@
+ 
+ unit TATools;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
+ 
+ interface
+ 
+-uses                        lazloggerbase,
+-  // LCL
+-  LCLIntf, LCLType,  // must be before Types
++uses
+   // RTL, FCL
+-  Classes, SysUtils, Types, Math, FPCanvas,
+-  // LCL
+-  Controls, CustomTimer, Forms, InterfaceBase,
++  Classes, SysUtils, Types, Math,
++  // VCL
++  Vcl.Backend, Vcl.Graphics, Vcl.Controls, Vcl.ExtCtrls, Vcl.Forms,
+   // TAChart
+   TAChartUtils, TADrawUtils, TAChartAxis, TALegend, TACustomSeries, TAGraph,
+   TATypes, TATextElements;
+@@ -81,7 +79,7 @@ type
+     procedure MouseWheelDown(APoint: TPoint); virtual;
+     procedure MouseWheelUp(APoint: TPoint); virtual;
+     function PopupMenuConflict: Boolean; override;
+-    procedure PrepareDrawingModePen(ADrawer: IChartDrawer; APen: TFPCustomPen);
++    procedure PrepareDrawingModePen(ADrawer: IChartDrawer; APen: TPen);
+     procedure RestoreCursor;
+     procedure SetCursor;
+     procedure SetIndex(AValue: Integer); override;
+@@ -200,7 +198,7 @@ type
+     FExtSrc: TDoubleRect;
+     FFullZoom: Boolean;
+     FLimitToExtent: TZoomDirectionSet;
+-    FTimer: TCustomTimer;
++    FTimer: TTimer;
+     FOnCalculateNewExtent: TCalculateNewExtentEvent;
+ 
+     procedure OnTimer(ASender: TObject);
+@@ -357,7 +355,7 @@ type
+     procedure MouseMove(APoint: TPoint); override;
+     procedure MouseUp(APoint: TPoint); override;
+   published
+-    property ActiveCursor default crSizeAll;
++    property ActiveCursor default crHandPoint;
+     property Directions: TPanDirectionSet
+       read FDirections write FDirections default PAN_DIRECTIONS_ALL;
+     property EscapeCancels;
+@@ -373,7 +371,7 @@ type
+     FInterval: Cardinal;
+     FMargins: TChartMargins;
+     FOffset: TPoint;
+-    FTimer: TCustomTimer;
++    FTimer: TTimer;
+ 
+     function GetOffset(APoint: TPoint): TPoint;
+     procedure OnTimer(ASender: TObject);
+@@ -386,7 +384,7 @@ type
+     procedure MouseMove(APoint: TPoint); override;
+     procedure MouseUp(APoint: TPoint); override;
+   published
+-    property ActiveCursor default crSizeAll;
++    property ActiveCursor default crHandPoint;
+     property Interval: Cardinal read FInterval write FInterval default 0;
+     property Margins: TChartMargins read FMargins write FMargins;
+     property OnCalculateNewExtent;
+@@ -491,7 +489,7 @@ type
+     procedure MouseUp(APoint: TPoint); override;
+     property Origin: TDoublePoint read FOrigin;
+   published
+-    property ActiveCursor default crSizeAll;
++    property ActiveCursor default crHandPoint;
+     property EscapeCancels default true;
+     property KeepDistance: Boolean read FKeepDistance write FKeepDistance default false;
+     property Targets;
+@@ -540,7 +538,9 @@ type
+ 
+   TDataPointHintTool = class(TDataPointTool)
+   strict private
+-    FHintWindow: THintWindow;
++    FHintChart: TChart;
++    FHintPos: TPoint;
++    FHintText: String;
+     FOnHint: TChartToolHintEvent;
+     FOnHintPosition: TChartToolHintPositionEvent;
+     FOnHintLocation: TChartToolHintLocationEvent;
+@@ -551,9 +551,10 @@ type
+     FUseDefaultHintText: Boolean;
+     procedure HideHint;
+     procedure SetUseApplicationHint(AValue: Boolean);
++    function HintSize(ADrawer: IChartDrawer; const AText: String): TPoint;
+   public
+     constructor Create(AOwner: TComponent); override;
+-    destructor Destroy; override;
++    procedure Draw(AChart: TChart; ADrawer: IChartDrawer); override;
+     procedure KeyDown(APoint: TPoint); override;
+     procedure KeyUp(APoint: TPoint); override;
+     procedure MouseDown(APoint: TPoint); override;
+@@ -703,10 +704,6 @@ type
+     property OnClick: TLegendClickEvent read FOnClick write FOnClick;
+     property OnSeriesClick: TLegendSeriesClickEvent read FOnSeriesClick write FOnSeriesClick;
+   end;
+-
+-
+-  procedure Register;
+-
+   procedure RegisterChartToolClass(AToolClass: TChartToolClass;
+     const ACaption: String); overload;
+   procedure RegisterChartToolClass(AToolClass: TChartToolClass;
+@@ -718,9 +715,14 @@ var
+ implementation
+ 
+ uses
+-  LResources,
+   TAChartStrConsts, TAEnumerators, TAGeometry, TAMath;
+ 
++const
++  { Of the hint of TDataPointHintTool: around the text, and from the mouse }
++  HINT_MARGIN = 3;
++  HINT_OFFSET = 12;
++
++
+ function InitBuiltinTools(AChart: TChart): TBasicChartToolset;
+ var
+   ts: TChartToolset;
+@@ -737,15 +739,6 @@ begin
+   end;
+ end;
+ 
+-procedure Register;
+-var
+-  i: Integer;
+-begin
+-  for i := 0 to ToolsClassRegistry.Count - 1 do
+-    RegisterNoIcon([TChartToolClass(ToolsClassRegistry.GetClass(i))]);
+-  RegisterComponents(CHART_COMPONENT_IDE_PAGE, [TChartToolset]);
+-end;
+-
+ procedure RegisterChartToolClass(AToolClass: TChartToolClass;
+   const ACaption: String);
+ begin
+@@ -888,12 +881,8 @@ end;
+ 
+ function TChartTool.EffectiveDrawingMode: TChartToolEffectiveDrawingMode;
+ begin
+-  if DrawingMode <> tdmDefault then
+-    Result := DrawingMode
+-  else if WidgetSet.GetLCLCapability(lcCanDrawOutsideOnPaint) = LCL_CAPABILITY_YES then
+-    Result := tdmXor
+-  else
+-    Result := tdmNormal;
++  // The VCL draws only while a control paints itself, so there is no other way.
++  Result := tdmNormal;
+ end;
+ 
+ function TChartTool.GetAfterEvent(AIndex: Integer): TChartToolEvent;
+@@ -948,7 +937,7 @@ end;
+ procedure TChartTool.KeyDown(APoint: TPoint);
+ begin
+   Unused(APoint);
+-  if EscapeCancels and ((GetKeyState(VK_ESCAPE) and $8000) <> 0) then
++  if EscapeCancels and (FChart.LastKey = VK_ESCAPE) then
+     Cancel;
+ end;
+ 
+@@ -988,7 +977,7 @@ var
+ begin
+   Result := false;
+   if Shift = [ssRight] then begin
+-    P := Mouse.CursorPos;
++    P := Backend.CursorPos;
+     if (P.X = FStartMousePos.X) then
+       exit;
+     if (P.Y = FStartMousePos.Y) then
+@@ -998,7 +987,7 @@ begin
+ end;
+ 
+ procedure TChartTool.PrepareDrawingModePen(
+-  ADrawer: IChartDrawer; APen: TFPCustomPen);
++  ADrawer: IChartDrawer; APen: TPen);
+ begin
+   ADrawer.SetXor(EffectiveDrawingMode = tdmXor);
+   ADrawer.Pen := APen;
+@@ -1189,7 +1178,7 @@ end;
+ constructor TBasicZoomTool.Create(AOwner: TComponent);
+ begin
+   inherited Create(AOwner);
+-  FTimer := TCustomTimer.Create(nil);
++  FTimer := TTimer.Create(nil);
+   FTimer.Enabled := false;
+   FTimer.OnTimer := @OnTimer;
+ end;
+@@ -1709,7 +1698,7 @@ end;
+ constructor TBasicPanTool.Create(AOwner: TComponent);
+ begin
+   inherited Create(AOwner);
+-  ActiveCursor := crSizeAll;
++  ActiveCursor := crHandPoint;
+ end;
+ 
+ procedure TBasicPanTool.DoCalculateNewExtent(var ANewExtent: TDoubleRect);
+@@ -1819,7 +1808,7 @@ constructor TPanClickTool.Create(AOwner: TComponent);
+ begin
+   inherited Create(AOwner);
+   FMargins := TChartMargins.Create(nil);
+-  FTimer := TCustomTimer.Create(nil);
++  FTimer := TTimer.Create(nil);
+   FTimer.Enabled := false;
+   FTimer.OnTimer := @OnTimer;
+ end;
+@@ -2039,7 +2028,7 @@ end;
+ constructor TDataPointDragTool.Create(AOwner: TComponent);
+ begin
+   inherited Create(AOwner);
+-  ActiveCursor := crSizeAll;
++  ActiveCursor := crHandPoint;
+   EscapeCancels := true;
+ end;
+ 
+@@ -2051,7 +2040,6 @@ begin
+   if FSeries = nil then exit;
+   FOrigin := NearestGraphPoint;
+ 
+-  DebugLn(['[TDatapointDragTool.MouseDown] APoint=(', APoint.x,';',APoint.y,'), FSeries=', TChartSeries(FSeries).Title, ', FOrigin=(',FormatFloat('0.00',FOrigin.X),';',FormatFloat('0.00',FOrigin.Y),'), FXIndex=', FXIndex, ', FPointIndex=', FPointIndex]);
+ 
+   FSeries.DragOrigin := APoint;
+   p := FChart.ImageToGraph(APoint);
+@@ -2147,20 +2135,58 @@ begin
+   FUseDefaultHintText := true;
+ end;
+ 
+-destructor TDataPointHintTool.Destroy;
++{ The VCL has no windows for hints of one's own, so the chart draws the hint. }
++procedure TDataPointHintTool.Draw(AChart: TChart; ADrawer: IChartDrawer);
++var
++  sz: TPoint;
++  r: TRect;
+ begin
+-  FreeAndNil(FHintWindow);
+-  inherited;
++  if (FHintText = '') or (AChart <> FHintChart) then exit;
++  sz := HintSize(ADrawer, FHintText);
++  r := Bounds(FHintPos.X, FHintPos.Y, sz.X, sz.Y);
++  // Keep the hint within the chart.
++  if r.Right > AChart.ClientWidth then
++    OffsetRect(r, AChart.ClientWidth - r.Right, 0);
++  if r.Bottom > AChart.ClientHeight then
++    OffsetRect(r, 0, AChart.ClientHeight - r.Bottom);
++  if r.Left < 0 then
++    OffsetRect(r, -r.Left, 0);
++  if r.Top < 0 then
++    OffsetRect(r, 0, -r.Top);
++  ADrawer.SetPenParams(psSolid, clInfoText);
++  ADrawer.SetBrushParams(bsSolid, clInfoBk);
++  ADrawer.Rectangle(r);
++  ADrawer.TextOut.Pos(r.Left + HINT_MARGIN, r.Top + HINT_MARGIN).Text(FHintText).Done;
++end;
++
++{ Sets the font of the hint, too. }
++function TDataPointHintTool.HintSize(ADrawer: IChartDrawer; const AText: String): TPoint;
++var
++  hintFont: TChartFont;
++begin
++  hintFont := TChartFont.Create;
++  try
++    hintFont.Color := clInfoText;
++    ADrawer.Font := hintFont;
++  finally
++    hintFont.Free;
++  end;
++  Result := ADrawer.TextExtent(AText);
++  Result.X += 2 * HINT_MARGIN;
++  Result.Y += 2 * HINT_MARGIN;
+ end;
+ 
+ procedure TDataPointHintTool.HideHint;
+ begin
+   if UseApplicationHint then begin
+     FChart.ShowHint := false;
+-    Application.CancelHint;
++    FChart.Hint := '';
+   end
+-  else
+-    FreeAndNil(FHintWindow);
++  else if FHintText <> '' then begin
++    FHintText := '';
++    FHintChart := nil;
++    FChart.StyleChanged(Self);
++  end;
+   RestoreCursor;
+   FPrevSeries := nil;
+ end;
+@@ -2198,7 +2224,6 @@ procedure TDataPointHintTool.MouseMove(APoint: TPoint);
+   end;
+ 
+ var
+-  r: TRect;
+   h: String;
+   sz: TSize;
+ begin
+@@ -2225,22 +2250,16 @@ begin
+   if UseApplicationHint then begin
+     FChart.Hint := h;
+     FChart.ShowHint := FChart.Hint <> '';
+-    if not FChart.ShowHint then exit;
+-    Application.HintPause := 0;
+-    Application.ActivateHint(APoint);
+   end
+   else begin
+-    if FHintWindow = nil then
+-      FHintWindow := THintWindow.Create(nil);
+-    if h = '' then exit;
+-    r := FHintWindow.CalcHintRect(FChart.Width, h, Nil);
+-    if Assigned(OnHintLocation) then begin
+-      sz.CX := r.Right - r.Left;
+-      sz.CY := r.Bottom - r.Top;
++    if (h <> '') and Assigned(OnHintLocation) then begin
++      sz := HintSize(GetCurrentDrawer, h);
+       OnHintLocation(Self, sz, APoint);
+     end;
+-    OffsetRect(r, APoint.X, APoint.Y);
+-    FHintWindow.ActivateHint(r, h);
++    FHintPos := FChart.ScreenToClient(APoint) + Point(HINT_OFFSET, HINT_OFFSET);
++    FHintText := h;
++    FHintChart := FChart;
++    FChart.StyleChanged(Self);
+   end;
+ end;
+ 
+@@ -2333,7 +2352,7 @@ end;
+ procedure TDataPointCrosshairTool.DoDraw(ADrawer: IChartDrawer);
+ var
+   p: TPoint;
+-  ps: TFPPenStyle;
++  ps: TPenStyle;
+ begin
+   if not CrosshairPen.Visible then
+     ps := CrosshairPen.Style;
+@@ -2566,14 +2585,6 @@ end;
+ 
+ { -------- }
+ 
+-procedure SkipObsoleteProperties;
+-const
+-  PROPORTIONAL_NOTE = 'Obsolete, use TZoomDragTool.RatioLimit=zlrProportional instead';
+-begin
+-  RegisterPropertyToSkip(TZoomDragTool, 'Proportional', PROPORTIONAL_NOTE, '');
+-end;
+-
+-
+ initialization
+ 
+   ToolsClassRegistry := TClassRegistry.Create;
+@@ -2594,8 +2605,6 @@ initialization
+   RegisterChartToolClass(TLegendClickTool, @rsLegendClickTool);
+   RegisterChartToolClass(TUserDefinedTool, @rsUserDefinedTool);
+ 
+-  SkipObsoleteProperties;
+-
+ finalization
+ 
+   FreeAndNil(ToolsClassRegistry);
+diff --git a/src/tatransformations.pas b/src/tatransformations.pas
+index 7ca580b..59fbcbb 100644
+--- a/src/tatransformations.pas
++++ b/src/tatransformations.pas
+@@ -12,7 +12,7 @@
+ }
+ unit TATransformations;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+@@ -191,74 +191,25 @@ type
+     property OnAxisToGraph: TTransformEvent read FOnAxisToGraph write SetOnAxisToGraph;
+     property OnGraphToAxis: TTransformEvent read FOnGraphToAxis write SetOnGraphToAxis;
+   end;
+-
+-  procedure Register;
+-
+   procedure RegisterAxisTransformClass(AAxisTransformClass: TAxisTransformClass;
+     const ACaption: String); overload;
+   procedure RegisterAxisTransformClass(AAxisTransformClass: TAxisTransformClass;
+     ACaptionPtr: PStr); overload;
+ 
++var
++  AxisTransformsClassRegistry: TClassRegistry;
++
+ implementation
+ 
+ uses
+-  ComponentEditors, Forms, Math, LazMethodList, PropEdits,
+-  TAChartStrConsts, TAMath, TASubcomponentsEditor;
++  Math, TAChartStrConsts, TAMath;
+ 
+ type
+-  { TAxisTransformsComponentEditor }
+-
+-  TAxisTransformsComponentEditor = class(TSubComponentListEditor)
+-  protected
+-    function MakeEditorForm: TForm; override;
+-  public
+-    function GetVerb(Index: Integer): string; override;
+-  end;
+-
+-  { TAxisTransformsPropertyEditor }
+-
+-  TAxisTransformsPropertyEditor = class(TComponentListPropertyEditor)
+-  protected
+-    function GetChildrenCount: Integer; override;
+-    function MakeEditorForm: TForm; override;
+-  end;
+-
+-  { TAxisTransformsEditorForm }
+-
+-  TAxisTransformsEditorForm = class(TComponentListEditorForm)
+-  protected
+-    procedure AddSubcomponent(AParent, AChild: TComponent); override;
+-    procedure BuildCaption; override;
+-    function ChildClass: TComponentClass; override;
+-    procedure EnumerateSubcomponentClasses; override;
+-    function GetChildrenList: TFPList; override;
+-    function MakeSubcomponent(
+-      AOwner: TComponent; ATag: Integer): TComponent; override;
+-  end;
+-
+   TAutoScaleTransformData = class (TDrawDataItem)
+   private
+     FMin, FMax, FOffset, FScale: Double;
+   end;
+ 
+-var
+-  AxisTransformsClassRegistry: TClassRegistry;
+-
+-procedure Register;
+-var
+-  i: Integer;
+-begin
+-  with AxisTransformsClassRegistry do
+-    for i := 0 to Count - 1 do
+-      RegisterNoIcon([TAxisTransformClass(GetClass(i))]);
+-  RegisterComponents(CHART_COMPONENT_IDE_PAGE, [TChartAxisTransformations]);
+-  RegisterPropertyEditor(
+-    TypeInfo(TAxisTransformList), TChartAxisTransformations,
+-    'List', TAxisTransformsPropertyEditor);
+-  RegisterComponentEditor(
+-    TChartAxisTransformations, TAxisTransformsComponentEditor);
+-end;
+-
+ procedure RegisterAxisTransformClass(AAxisTransformClass: TAxisTransformClass;
+   const ACaption: String);
+ begin
+@@ -284,73 +235,6 @@ begin
+   Result := TAxisTransformEnumerator.Create(Self);
+ end;
+ 
+-{ TAxisTransformsComponentEditor }
+-
+-function TAxisTransformsComponentEditor.GetVerb(Index: Integer): string;
+-begin
+-  if Index = 0 then
+-    Result := tasAxisTransformsEditorTitle
+-  else
+-    Result := '';
+-end;
+-
+-function TAxisTransformsComponentEditor.MakeEditorForm: TForm;
+-begin
+-  Result := TAxisTransformsEditorForm.Create(Application, GetComponent, Self, nil);
+-end;
+-
+-{ TAxisTransformsPropertyEditor }
+-
+-function TAxisTransformsPropertyEditor.GetChildrenCount: Integer;
+-begin
+-  Result := (GetObjectValue as TAxisTransformList).Count;
+-end;
+-
+-function TAxisTransformsPropertyEditor.MakeEditorForm: TForm;
+-begin
+-  with TAxisTransformsEditorForm do
+-    Result := Create(Application, GetComponent(0) as TComponent, nil, Self);
+-end;
+-
+-{ TAxisTransformsEditorForm }
+-
+-procedure TAxisTransformsEditorForm.AddSubcomponent(
+-  AParent, AChild: TComponent);
+-begin
+-  (AChild as TAxisTransform).Transformations :=
+-    AParent as TChartAxisTransformations;
+-end;
+-
+-procedure TAxisTransformsEditorForm.BuildCaption;
+-begin
+-  Caption := tasAxisTransformsEditorTitle + ' - ' + Parent.Name;
+-end;
+-
+-function TAxisTransformsEditorForm.ChildClass: TComponentClass;
+-begin
+-  Result := TAxisTransform;
+-end;
+-
+-procedure TAxisTransformsEditorForm.EnumerateSubcomponentClasses;
+-var
+-  i: Integer;
+-begin
+-  for i := 0 to AxisTransformsClassRegistry.Count - 1 do
+-    AddSubcomponentClass(AxisTransformsClassRegistry.GetCaption(i), i);
+-end;
+-
+-function TAxisTransformsEditorForm.GetChildrenList: TFPList;
+-begin
+-  Result := (Parent as TChartAxisTransformations).List;
+-end;
+-
+-function TAxisTransformsEditorForm.MakeSubcomponent(
+-  AOwner: TComponent; ATag: Integer): TComponent;
+-begin
+-  with AxisTransformsClassRegistry do
+-    Result := TAxisTransformClass(GetClass(ATag)).Create(AOwner);
+-end;
+-
+ { TAxisTransform }
+ 
+ procedure TAxisTransform.Assign(ASource: TPersistent);
+diff --git a/src/tatypes.pas b/src/tatypes.pas
+index f4c4a1f..32fc432 100644
+--- a/src/tatypes.pas
++++ b/src/tatypes.pas
+@@ -17,12 +17,12 @@
+ }
+ unit TATypes;
+ 
+-{$MODE ObjFPC}{$H+}
++{$MODE ObjFPC}{$H+}{$COPERATORS ON}
+ 
+ interface
+ 
+ uses
+-  Classes, Graphics, Controls, FPCanvas,
++  Classes, Vcl.Graphics, Vcl.Controls,
+   TAChartUtils, TADrawUtils;
+ 
+ const
+@@ -39,8 +39,19 @@ const
+ 
+ 
+ type
++  TDefaultColorType = (dctBrush, dctFont);
++
+   TCustomChart = class(TCustomControl)
++  private
++    FBiDiMode: TBiDiMode;
++  protected
++    procedure SetBiDiMode(AValue: TBiDiMode); virtual;
+   public
++    function IsRightToLeft: Boolean;
++    property BiDiMode: TBiDiMode read FBiDiMode write SetBiDiMode default bdLeftToRight;
++    { What clDefault means for a brush, and for a pen or a text }
++    function GetDefaultColor(ADefaultColorType: TDefaultColorType): TColor; virtual;
++    property Color;
+     procedure Notify(ACommand: Integer; AParam1, AParam2: Pointer; var Data); virtual; abstract;
+     procedure StyleChanged(Sender: TObject); virtual; abstract;
+     procedure ZoomFull(AImmediateRecalc: Boolean = false); virtual; abstract;
+@@ -53,7 +64,7 @@ type
+     FVisible: Boolean;
+     procedure SetVisible(AValue: Boolean);
+   public
+-    constructor Create; override;
++    constructor Create;
+   public
+     procedure Assign(ASource: TPersistent); override;
+     function EffVisible: Boolean; inline;
+@@ -75,22 +86,20 @@ type
+ 
+   TClearBrush = class(TBrush)
+   public
+-    constructor Create; override;
++    constructor Create;
+   published
+    // property Style default bsClear;
+   { wp: Removed because bsClear would no longer work - TBrush.SetColor switches
+         Style to clSolid if Style is bsClear }
+   end;
+ 
+-  TFPCanvasHelperClass = class of TFPCanvasHelper;
+-
+   { TChartElement }
+ 
+   TChartElement = class(TPersistent)
+   strict protected
+     FOwner: TCustomChart;
+     FVisible: Boolean;
+-    procedure InitHelper(var AResult; AClass: TFPCanvasHelperClass);
++    procedure InitHelper(var AResult; AHelper: TGraphicsObject);
+     procedure SetVisible(AValue: Boolean);
+     procedure StyleChanged(Sender: TObject); virtual;
+   protected
+@@ -247,7 +256,7 @@ type
+     procedure Assign(ASource: TPersistent); override;
+     procedure Draw(
+       ADrawer: IChartDrawer; const AEndPos: TPoint; AAngle: Double;
+-      APen: TFPCustomPen);
++      APen: TPen);
+   published
+     property BaseLength: TChartDistance
+       read FBaseLength write SetBaseLength default 0;
+@@ -304,6 +313,28 @@ uses
+   Math, SysUtils,
+   TAGeometry;
+ 
++{ TCustomChart }
++
++function TCustomChart.GetDefaultColor(ADefaultColorType: TDefaultColorType): TColor;
++begin
++  if ADefaultColorType = dctBrush then
++    Result := clWindow
++  else
++    Result := clWindowText;
++end;
++
++function TCustomChart.IsRightToLeft: Boolean;
++begin
++  Result := FBiDiMode <> bdLeftToRight;
++end;
++
++procedure TCustomChart.SetBiDiMode(AValue: TBiDiMode);
++begin
++  if FBiDiMode = AValue then exit;
++  FBiDiMode := AValue;
++  Invalidate;
++end;
++
+ { TChartPen }
+ 
+ procedure TChartPen.Assign(ASource: TPersistent);
+@@ -378,10 +409,10 @@ begin
+   Result := FOwner;
+ end;
+ 
+-procedure TChartElement.InitHelper(var AResult; AClass: TFPCanvasHelperClass);
++procedure TChartElement.InitHelper(var AResult; AHelper: TGraphicsObject);
+ begin
+-  TFPCanvasHelper(AResult) := AClass.Create;
+-  TFPCanvasHelper(AResult).OnChange := @StyleChanged;
++  TGraphicsObject(AResult) := AHelper;
++  AHelper.OnChange := @StyleChanged;
+ end;
+ 
+ procedure TChartElement.SetOwner(AOwner: TCustomChart);
+@@ -422,8 +453,8 @@ constructor TSeriesPointer.Create(AOwner: TCustomChart);
+ begin
+   inherited Create(AOwner);
+ 
+-  InitHelper(FBrush, TBrush);
+-  InitHelper(FPen, TChartPen);
++  InitHelper(FBrush, TBrush.Create);
++  InitHelper(FPen, TChartPen.Create);
+ 
+   FHorizSize := DEF_POINTER_SIZE;
+   SetPropDefaults(Self, ['OverrideColor', 'Style']);
+@@ -794,7 +825,7 @@ end;
+ 
+ procedure TChartArrow.Draw(
+   ADrawer: IChartDrawer; const AEndPos: TPoint; AAngle: Double;
+-  APen: TFPCustomPen);
++  APen: TPen);
+ var
+   da: Double;
+   diag: Integer;
+@@ -808,10 +839,10 @@ begin
+   diag := -ADrawer.Scale(Round(Sqrt(Sqr(Length) + Sqr(Width))));
+   pt1 := AEndPos + RotatePointX(diag, AAngle - da)*sgn;
+   pt2 := AEndPos + RotatePointX(diag, AAngle + da)*sgn;
+-  ADrawer.SetPenParams(psSolid, FPColorToTColor(APen.FPColor), APen.Width);
++  ADrawer.SetPenParams(psSolid, APen.Color, APen.Width);
+   if BaseLength > 0 then begin
+     ptBase := AEndPos + RotatePointX(-ADrawer.Scale(BaseLength), AAngle)*sgn;
+-    ADrawer.SetBrushParams(bsSolid, FPColorToChartColor(APen.FPColor));
++    ADrawer.SetBrushParams(bsSolid, APen.Color);
+     ADrawer.Polygon([pt1, AEndPos, pt2, ptBase], 0, 4);
+   end
+   else
+diff --git a/tests/upstream/asserthelpers.pas b/tests/upstream/asserthelpers.pas
+index b71203c..ca01e72 100644
+--- a/tests/upstream/asserthelpers.pas
++++ b/tests/upstream/asserthelpers.pas
+@@ -9,7 +9,7 @@
+ }
+ unit AssertHelpers;
+ 
+-{$mode objfpc}
++{$mode objfpc}{$COPERATORS ON}
+ 
+ interface
+ 
+diff --git a/tests/upstream/dbtest.pas b/tests/upstream/dbtest.pas
+index ee90148..3a2778c 100644
+--- a/tests/upstream/dbtest.pas
++++ b/tests/upstream/dbtest.pas
+@@ -10,7 +10,7 @@
+ 
+ unit DbTest;
+ 
+-{$mode objfpc}{$H+}
++{$mode objfpc}{$COPERATORS ON}{$H+}
+ 
+ interface
+ 
+diff --git a/tests/upstream/sourcestest.pas b/tests/upstream/sourcestest.pas
+index f933009..4067094 100644
+--- a/tests/upstream/sourcestest.pas
++++ b/tests/upstream/sourcestest.pas
+@@ -10,7 +10,7 @@
+ 
+ unit SourcesTest;
+ 
+-{$mode objfpc}{$H+}{$R+}
++{$mode objfpc}{$COPERATORS ON}{$H+}{$R+}
+ 
+ interface
+ 
+diff --git a/tests/upstream/utilstest.pas b/tests/upstream/utilstest.pas
+index 117d47e..07bcc93 100644
+--- a/tests/upstream/utilstest.pas
++++ b/tests/upstream/utilstest.pas
+@@ -10,7 +10,7 @@
+ 
+ unit UtilsTest;
+ 
+-{$mode objfpc}{$H+}
++{$mode objfpc}{$COPERATORS ON}{$H+}
+ 
+ interface
+ 

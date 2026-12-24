@@ -1,0 +1,55 @@
+package TAChart;
+
+{$DESCRIPTION 'TAChart: charts'}
+
+requires
+  rtl,
+  vcl,
+  designide,
+  LclCompat;
+
+contains
+  TAPartsEditor in '../design/tapartseditor.pas',
+  TAChartReg in '../design/tachartreg.pas',
+  TAAnimatedSource in '../src/taanimatedsource.pas',
+  TAAxisSource in '../src/taaxissource.pas',
+  TAChartAxis in '../src/tachartaxis.pas',
+  TAChartAxisUtils in '../src/tachartaxisutils.pas',
+  TAChartExtentLink in '../src/tachartextentlink.pas',
+  TAChartLiveView in '../src/tachartliveview.pas',
+  TAChartStrConsts in '../src/tachartstrconsts.pas',
+  TAChartUtils in '../src/tachartutils.pas',
+  TAColorMap in '../src/tacolormap.pas',
+  TACustomFuncSeries in '../src/tacustomfuncseries.pas',
+  TACustomSeries in '../src/tacustomseries.pas',
+  TACustomSource in '../src/tacustomsource.pas',
+  TADataTools in '../src/tadatatools.pas',
+  TADbSource in '../src/tadbsource.pas',
+  TADrawerCanvas in '../src/tadrawercanvas.pas',
+  TADrawUtils in '../src/tadrawutils.pas',
+  TAEnumerators in '../src/taenumerators.pas',
+  TAExpressionSeries in '../src/taexpressionseries.pas',
+  TAFitLib in '../src/tafitlib.pas',
+  TAFitUtils in '../src/tafitutils.pas',
+  TAFuncSeries in '../src/tafuncseries.pas',
+  TAGeometry in '../src/tageometry.pas',
+  TAGraph in '../src/tagraph.pas',
+  TAGUIConnector in '../src/taguiconnector.pas',
+  TAHtml in '../src/tahtml.pas',
+  TAIntervalSources in '../src/taintervalsources.pas',
+  TALegend in '../src/talegend.pas',
+  TALegendPanel in '../src/talegendpanel.pas',
+  TALinePatterns in '../src/talinepatterns.pas',
+  TAMath in '../src/tamath.pas',
+  TAMultiSeries in '../src/tamultiseries.pas',
+  TAPolygonSeries in '../src/tapolygonseries.pas',
+  TARadialSeries in '../src/taradialseries.pas',
+  TASeries in '../src/taseries.pas',
+  TASources in '../src/tasources.pas',
+  TAStyles in '../src/tastyles.pas',
+  TATextElements in '../src/tatextelements.pas',
+  TATools in '../src/tatools.pas',
+  TATransformations in '../src/tatransformations.pas',
+  TATypes in '../src/tatypes.pas';
+
+end.
