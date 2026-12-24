@@ -2305,7 +2305,7 @@ index 09f7bf1..d4b8176 100644
  
  interface
 diff --git a/src/tagraph.pas b/src/tagraph.pas
-index 94a441e..e1da255 100644
+index 94a441e..375e91f 100644
 --- a/src/tagraph.pas
 +++ b/src/tagraph.pas
 @@ -1,4 +1,4 @@
@@ -2459,27 +2459,33 @@ index 94a441e..e1da255 100644
    TADrawerCanvas, TAGeometry, TAMath, TAStyles;
  
  const
-@@ -539,19 +535,6 @@ begin
+@@ -539,16 +535,17 @@ begin
      TBasicChartSeries(AItem1).ZPosition - TBasicChartSeries(AItem2).ZPosition;
  end;
  
 -procedure Register;
--var
++{ Arti Studio: TFPList.Sort mixes up series with the same ZPosition. They keep their order here,
++  the later one lies above the earlier one. }
++procedure SortByZPosition(AList: TFPList);
+ var
 -  i: Integer;
 -  sc: TSeriesClass;
--begin
++  i, j: Integer;
+ begin
 -  RegisterComponents(CHART_COMPONENT_IDE_PAGE, [TChart]);
 -  for i := 0 to SeriesClassRegistry.Count - 1 do begin
 -    sc := TSeriesClass(SeriesClassRegistry.GetClass(i));
 -    RegisterClass(sc);
 -    RegisterNoIcon([sc]);
--  end;
--end;
--
- procedure RegisterSeriesClass(ASeriesClass: TSeriesClass; const ACaption: String);
- begin
-   if SeriesClassRegistry.IndexOfClass(ASeriesClass) < 0 then
-@@ -564,22 +547,6 @@ begin
++  for i := 1 to AList.Count - 1 do begin
++    j := i;
++    while (j > 0) and (CompareZPosition(AList[j - 1], AList[i]) > 0) do
++      j -= 1;
++    AList.Move(i, j);
+   end;
+ end;
+ 
+@@ -564,22 +561,6 @@ begin
      SeriesClassRegistry.Add(TClassRegistryItem.CreateRes(ASeriesClass, ACaptionPtr));
  end;
  
@@ -2502,7 +2508,7 @@ index 94a441e..e1da255 100644
  { TBasicChartSeriesEnumerator }
  
  function TBasicChartSeriesEnumerator.GetCurrent: TBasicChartSeries;
-@@ -678,33 +645,62 @@ end;
+@@ -678,33 +659,62 @@ end;
  function TChart.Clone(ANewOwner, ANewParent: TComponent): TChart;
  var
    ms: TMemoryStream;
@@ -2579,7 +2585,7 @@ index 94a441e..e1da255 100644
  end;
  
  constructor TChart.Create(AOwner: TComponent);
-@@ -736,7 +732,7 @@ begin
+@@ -736,7 +746,7 @@ begin
    Height := DEFAULT_CHART_HEIGHT;
  
    FSeries := TChartSeriesList.Create;
@@ -2588,7 +2594,16 @@ index 94a441e..e1da255 100644
    FBackColor := clWindow;
    FIsZoomed := false;
    FLegend := TChartLegend.Create(Self);
-@@ -916,15 +912,6 @@ begin
+@@ -856,7 +866,7 @@ begin
+     seriesInZOrder := TChartSeriesList.Create;
+     try
+       seriesInZOrder.List.Assign(FSeries.List);
+-      seriesInZOrder.List.Sort(@CompareZPosition);
++      SortByZPosition(seriesInZOrder.List);
+ 
+       for s in seriesInZOrder do begin
+         if not s.Active then continue;
+@@ -916,15 +926,6 @@ begin
        inherited DoMouseWheel(AShift, AWheelDelta, AMousePos);
  end;
  
@@ -2604,7 +2619,7 @@ index 94a441e..e1da255 100644
  procedure TChart.Draw(ADrawer: IChartDrawer; const ARect: TRect);
  var
    NewClipRect: TRect;
-@@ -1142,12 +1129,6 @@ begin
+@@ -1142,12 +1143,6 @@ begin
    FDisableRedrawingCounter -= 1;
  end;
  
@@ -2617,7 +2632,7 @@ index 94a441e..e1da255 100644
  procedure TChart.FindComponentClass(
    AReader: TReader; const AClassName: String; var AClass: TComponentClass);
  var
-@@ -1398,23 +1379,24 @@ begin
+@@ -1398,23 +1393,24 @@ begin
      SafeInRangeWithBounds(AP.Y, YGraphMin, YGraphMax);
  end;
  
@@ -2646,7 +2661,7 @@ index 94a441e..e1da255 100644
    // To find a tool, toolset must see the shift state with the key still down.
    case AKey of
      VK_CONTROL: AShift += [ssCtrl];
-@@ -1447,7 +1429,7 @@ procedure TChart.MouseMove(Shift: TShiftState; X, Y: Integer);
+@@ -1447,7 +1443,7 @@ procedure TChart.MouseMove(Shift: TShiftState; X, Y: Integer);
  var
    ts: TBasicChartToolset;
  begin
@@ -2655,7 +2670,7 @@ index 94a441e..e1da255 100644
      SetFocus;
    ts := GetToolset;
    if (ts <> nil) and ts.Dispatch(Self, evidMouseMove, Shift, Point(X, Y)) then
-@@ -1640,7 +1622,7 @@ begin
+@@ -1640,7 +1636,7 @@ begin
    SaveToFile(TBitmap, AFileName);
  end;
  
@@ -2664,7 +2679,7 @@ index 94a441e..e1da255 100644
  begin
    with SaveToImage(AClass) do
      try
-@@ -1650,13 +1632,21 @@ begin
+@@ -1650,13 +1646,21 @@ begin
      end;
  end;
  
@@ -2690,7 +2705,7 @@ index 94a441e..e1da255 100644
    except
      Result.Free;
      raise;
-@@ -1708,6 +1698,15 @@ begin
+@@ -1708,6 +1712,15 @@ begin
    end;
  end;
  
@@ -2706,7 +2721,7 @@ index 94a441e..e1da255 100644
  procedure TChart.SetChildOrder(Child: TComponent; Order: Integer);
  var
    i: Integer;
-@@ -2196,9 +2195,8 @@ begin
+@@ -2196,9 +2209,8 @@ begin
    if Assigned(FChart) then
    begin
      FChart.FActiveToolIndex := Index;
@@ -2717,7 +2732,7 @@ index 94a441e..e1da255 100644
    end;
  end;
  
-@@ -2206,7 +2204,6 @@ procedure TBasicChartTool.Deactivate;
+@@ -2206,7 +2218,6 @@ procedure TBasicChartTool.Deactivate;
  begin
    if Assigned(FChart) then
    begin
@@ -2725,7 +2740,7 @@ index 94a441e..e1da255 100644
      FChart.FActiveToolIndex := -1;
      if PopupMenuConflict then
        FChart.FDisablePopupMenu := true;
-@@ -2218,28 +2215,7 @@ begin
+@@ -2218,28 +2229,7 @@ begin
    Result := false;
  end;
  
@@ -2842,7 +2857,7 @@ index bbb3c25..5b84407 100644
  begin
    Result := Int(AValue * 1e9) / 1e9;
 diff --git a/src/talegend.pas b/src/talegend.pas
-index 64ca3f4..a6205a0 100644
+index 64ca3f4..49f52b4 100644
 --- a/src/talegend.pas
 +++ b/src/talegend.pas
 @@ -9,12 +9,12 @@
@@ -2980,7 +2995,28 @@ index 64ca3f4..a6205a0 100644
    TADrawerCanvas, TAGeometry;
  
  const
-@@ -432,7 +432,7 @@ begin
+@@ -365,6 +365,20 @@ begin
+     Result := Sign(li2.Order - li1.Order);
+ end;
+ 
++{ Arti Studio: TList.Sort mixes up items with the same order, such as the slices of a pie with
++  Legend.Order. They keep their order here. }
++procedure SortLegendItems(AItems: TChartLegendItems; ACompare: TListSortCompare);
++var
++  i, j: Integer;
++begin
++  for i := 1 to AItems.Count - 1 do begin
++    j := i;
++    while (j > 0) and (ACompare(AItems[j - 1], AItems[i]) > 0) do
++      j -= 1;
++    AItems.Move(i, j);
++  end;
++end;
++
+ { TLegendItemsEnumerator }
+ 
+ function TLegendItemsEnumerator.GetCurrent: TLegendItem;
+@@ -432,7 +446,7 @@ begin
    Result := true;
  end;
  
@@ -2989,7 +3025,7 @@ index 64ca3f4..a6205a0 100644
  begin
    if APrevFont = Font then exit;
    ADrawer.Font := Font;
-@@ -481,7 +481,7 @@ end;
+@@ -481,7 +495,7 @@ end;
  
  { TLegendItemLine }
  
@@ -2998,7 +3034,7 @@ index 64ca3f4..a6205a0 100644
  begin
    inherited Create(AText);
    FPen := APen;
-@@ -557,7 +557,7 @@ end;
+@@ -557,7 +571,7 @@ end;
  { TLegendItemBrushRect }
  
  constructor TLegendItemBrushRect.Create(
@@ -3007,7 +3043,7 @@ index 64ca3f4..a6205a0 100644
  begin
    inherited Create(AText);
    FBrush := ABrush;
-@@ -579,7 +579,7 @@ end;
+@@ -579,7 +593,7 @@ end;
  { TLegendItemBrushPenRect }
  
  constructor TLegendItemBrushPenRect.Create(
@@ -3016,7 +3052,7 @@ index 64ca3f4..a6205a0 100644
  begin
    inherited Create(ABrush, AText);
    FPen := APen;
-@@ -657,11 +657,11 @@ begin
+@@ -657,11 +671,11 @@ begin
    FUseSidebar := true;
    Visible := false;
  
@@ -3033,7 +3069,7 @@ index 64ca3f4..a6205a0 100644
  end;
  
  destructor TChartLegend.Destroy;
-@@ -685,7 +685,7 @@ var
+@@ -685,7 +699,7 @@ var
    procedure DrawItems;
    var
      i, x, y: Integer;
@@ -3042,7 +3078,7 @@ index 64ca3f4..a6205a0 100644
      r: TRect;
      isRTL: Boolean;
      space, symwid: Integer;
-@@ -792,7 +792,7 @@ function TChartLegend.ItemClicked(ADrawer: IChartDrawer; APoint: TPoint;
+@@ -792,7 +806,7 @@ function TChartLegend.ItemClicked(ADrawer: IChartDrawer; APoint: TPoint;
    AItems: TChartLegendItems): Integer;
  var
    i, x, y, w: Integer;
@@ -3051,7 +3087,7 @@ index 64ca3f4..a6205a0 100644
    r: TRect;
    isRTL: Boolean;
    space, symwid: Integer;
-@@ -849,7 +849,7 @@ function TChartLegend.MeasureItem(
+@@ -849,7 +863,7 @@ function TChartLegend.MeasureItem(
    ADrawer: IChartDrawer; AItems: TChartLegendItems): TPoint;
  var
    p: TPoint;
@@ -3060,7 +3096,7 @@ index 64ca3f4..a6205a0 100644
    li: TLegendItem;
  begin
    Result := Point(0, 0);
-@@ -997,7 +997,7 @@ begin
+@@ -997,7 +1011,7 @@ begin
    StyleChanged(Self);
  end;
  
@@ -3069,7 +3105,7 @@ index 64ca3f4..a6205a0 100644
  begin
    FFont.Assign(AValue);
    StyleChanged(Self);
-@@ -1023,7 +1023,7 @@ begin
+@@ -1023,7 +1037,7 @@ begin
    StyleChanged(Self);
  end;
  
@@ -3078,7 +3114,19 @@ index 64ca3f4..a6205a0 100644
  begin
    FGroupFont.Assign(AValue);
    StyleChanged(Self);
-@@ -1239,15 +1239,5 @@ begin
+@@ -1122,9 +1136,9 @@ begin
+       j -= 1;
+     end;
+   if FInverted then
+-    AItems.Sort(@LegendItemCompare_Inverted)
++    SortLegendItems(AItems, @LegendItemCompare_Inverted)
+   else
+-    AItems.Sort(@LegendItemCompare);
++    SortLegendItems(AItems, @LegendItemCompare);
+ end;
+ 
+ procedure TChartLegend.UpdateBidiMode;
+@@ -1239,15 +1253,5 @@ begin
    StyleChanged(Self);
  end;
  

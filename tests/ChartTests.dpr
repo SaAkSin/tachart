@@ -255,6 +255,77 @@ begin
   end;
 end;
 
+type
+  TOpenPie = class(TPieSeries);
+
+  { A series that writes down when it is drawn }
+  TOrderSeries = class(TLineSeries)
+  public
+    procedure Draw(ADrawer: IChartDrawer); override;
+  end;
+
+var
+  DrawOrder: string;
+
+procedure TOrderSeries.Draw(ADrawer: IChartDrawer);
+begin
+  DrawOrder := DrawOrder + Title;
+  inherited Draw(ADrawer);
+end;
+
+{ Of series with the same ZPosition, the later one lies above. The items of one series stand in
+  the legend in their order. }
+procedure TestOrder;
+var
+  Chart: TChart;
+  Series: TOrderSeries;
+  Pie: TPieSeries;
+  Items: TChartLegendItems;
+  Bitmap: TBitmap;
+  I: Integer;
+  Names: string;
+begin
+  Chart := TChart.Create(nil);
+  Bitmap := TBitmap.Create;
+  Items := TChartLegendItems.Create;
+  try
+    Bitmap.SetSize(200, 100);
+    for I := 1 to 6 do
+    begin
+      Series := TOrderSeries.Create(Chart);
+      Series.Title := IntToStr(I);
+      Series.AddXY(0, I);
+      Series.AddXY(1, I);
+      Chart.AddSeries(Series);
+    end;
+    DrawOrder := '';
+    Chart.PaintOnCanvas(Bitmap.Canvas, Rect(0, 0, 200, 100));
+    Check(DrawOrder = '123456', 'series are drawn in their order: ' + DrawOrder);
+    TOrderSeries(Chart.Series[1]).ZPosition := 5;
+    DrawOrder := '';
+    Chart.PaintOnCanvas(Bitmap.Canvas, Rect(0, 0, 200, 100));
+    Check(DrawOrder = '134562', 'a higher ZPosition is drawn last: ' + DrawOrder);
+    Chart.ClearSeries;
+    Pie := TPieSeries.Create(Chart);
+    for I := 1 to 6 do
+      Pie.AddPie(I, IntToStr(I), clRed);
+    Pie.Legend.Multiplicity := lmPoint;
+    Pie.Legend.Format := '%2:s';
+    Pie.Legend.Order := 3;
+    Chart.AddSeries(Pie);
+    TOpenPie(Pie).GetLegendItemsBasic(Items);
+    Chart.Legend.SortItemsByOrder(Items);
+    Names := '';
+    for I := 0 to Items.Count - 1 do
+      Names := Names + Items[I].Text;
+    Check(Names = '123456', 'slices in the legend in their order: ' + Names);
+  finally
+    Items.Free;
+    Bitmap.Free;
+    Chart.Free;
+  end;
+end;
+
 { What the mouse does without a toolset: the left button zooms, the right one moves. }
 procedure TestMouse;
 var
@@ -536,6 +607,7 @@ begin
   TestSources;
   TestAllSeries;
   TestTransparency;
+  TestOrder;
   TestMouse;
   TestTools;
   TestTransforms;

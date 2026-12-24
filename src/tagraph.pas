@@ -535,6 +535,20 @@ begin
     TBasicChartSeries(AItem1).ZPosition - TBasicChartSeries(AItem2).ZPosition;
 end;
 
+{ Arti Studio: TFPList.Sort mixes up series with the same ZPosition. They keep their order here,
+  the later one lies above the earlier one. }
+procedure SortByZPosition(AList: TFPList);
+var
+  i, j: Integer;
+begin
+  for i := 1 to AList.Count - 1 do begin
+    j := i;
+    while (j > 0) and (CompareZPosition(AList[j - 1], AList[i]) > 0) do
+      j -= 1;
+    AList.Move(i, j);
+  end;
+end;
+
 procedure RegisterSeriesClass(ASeriesClass: TSeriesClass; const ACaption: String);
 begin
   if SeriesClassRegistry.IndexOfClass(ASeriesClass) < 0 then
@@ -852,7 +866,7 @@ begin
     seriesInZOrder := TChartSeriesList.Create;
     try
       seriesInZOrder.List.Assign(FSeries.List);
-      seriesInZOrder.List.Sort(@CompareZPosition);
+      SortByZPosition(seriesInZOrder.List);
 
       for s in seriesInZOrder do begin
         if not s.Active then continue;

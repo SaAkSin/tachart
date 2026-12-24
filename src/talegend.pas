@@ -365,6 +365,20 @@ begin
     Result := Sign(li2.Order - li1.Order);
 end;
 
+{ Arti Studio: TList.Sort mixes up items with the same order, such as the slices of a pie with
+  Legend.Order. They keep their order here. }
+procedure SortLegendItems(AItems: TChartLegendItems; ACompare: TListSortCompare);
+var
+  i, j: Integer;
+begin
+  for i := 1 to AItems.Count - 1 do begin
+    j := i;
+    while (j > 0) and (ACompare(AItems[j - 1], AItems[i]) > 0) do
+      j -= 1;
+    AItems.Move(i, j);
+  end;
+end;
+
 { TLegendItemsEnumerator }
 
 function TLegendItemsEnumerator.GetCurrent: TLegendItem;
@@ -1122,9 +1136,9 @@ begin
       j -= 1;
     end;
   if FInverted then
-    AItems.Sort(@LegendItemCompare_Inverted)
+    SortLegendItems(AItems, @LegendItemCompare_Inverted)
   else
-    AItems.Sort(@LegendItemCompare);
+    SortLegendItems(AItems, @LegendItemCompare);
 end;
 
 procedure TChartLegend.UpdateBidiMode;
